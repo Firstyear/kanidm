@@ -93,7 +93,7 @@ pub enum PamAuthResponse {
     // CTAP2
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum PamAuthRequest {
     Password { cred: String },
     DeviceAuthorizationGrant { data: DeviceAuthorizationResponse },
@@ -122,7 +122,7 @@ impl Default for PamServiceInfo {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum ClientRequest {
     Ping,
     SshKey(String),
