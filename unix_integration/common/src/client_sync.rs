@@ -58,7 +58,7 @@ impl DaemonClientBlocking {
 
         trace!(%path);
 
-        let stream = UnixStream::connect(path).map_err(|err| {
+        let stream = interruptable!(UnixStream::connect(path)).map_err(|err| {
             error!(
                 ?err, %path,
                 "Unix socket stream setup error",
@@ -95,10 +95,11 @@ impl DaemonClientBlocking {
                 Box::new(err)
             })?;
 
-            let mut new_stream = UnixStream::connect_addr(&peer_addr).map_err(|err| {
-                error!(?err, ?peer_addr, "Unix socket stream setup error",);
-                Box::new(err)
-            })?;
+            let mut new_stream =
+                interruptable!(UnixStream::connect_addr(&peer_addr)).map_err(|err| {
+                    error!(?err, ?peer_addr, "Unix socket stream setup error",);
+                    Box::new(err)
+                })?;
 
             debug!("Reconnection complete.");
 
@@ -147,13 +148,15 @@ impl DaemonClientBlockingInner {
             Box::new(err)
         })?;
 
-        self.stream
-            .write_all(&data)
-            .and_then(|_| self.stream.flush())
-            .map_err(|err| {
-                error!(?err, "stream write error");
-                Box::new(err)
-            })?;
+        interruptable!(self.stream.write_all(&data)).map_err(|err| {
+            error!(?err, "stream write error");
+            Box::new(err)
+        })?;
+
+        interruptable!(self.stream.flush()).map_err(|err| {
+            error!(?err, "stream flush error");
+            Box::new(err)
+        })?;
 
         // Set our read timeout
         self.stream.set_read_timeout(Some(timeout)).map_err(|err| {
@@ -216,6 +219,13 @@ impl DaemonClientBlockingInner {
                     }
                     // Not a whole buffer, probably complete.
                 }
+
+                Err(err) if err.kind() == ErrorKind::Interrupted => {
+                    warn!("read from UDS interrupted, try again.");
+                    std::thread::yield_now();
+                    continue;
+                }
+
                 Err(err) if err.kind() == ErrorKind::WouldBlock => {
                     warn!("read from UDS would block, try again.");
                     // std::thread::sleep(Duration::from_millis(1));

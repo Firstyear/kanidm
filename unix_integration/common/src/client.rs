@@ -1,11 +1,11 @@
-use futures::{SinkExt, StreamExt};
-use std::{error::Error, io::Error as IoError};
-use tokio::net::UnixStream;
-// use tokio::runtime::Builder;
 use crate::{
     json_codec::JsonCodec,
     unix_proto::{ClientRequest, ClientResponse},
 };
+use futures::{SinkExt, StreamExt};
+use std::io::ErrorKind;
+use std::{error::Error, io::Error as IoError};
+use tokio::net::UnixStream;
 use tokio::time::{self, Duration};
 use tokio_util::codec::Framed;
 
@@ -19,7 +19,8 @@ pub struct DaemonClient {
 impl DaemonClient {
     pub async fn new(path: &str, default_timeout: u64) -> Result<Self, Box<dyn Error>> {
         trace!(?path);
-        let stream = UnixStream::connect(path).await.inspect_err(|e| {
+
+        let stream = interruptable!(UnixStream::connect(path).await).inspect_err(|e| {
             error!(
                 "Unix socket stream setup error while connecting to {} -> {:?}",
                 path, e
@@ -37,17 +38,21 @@ impl DaemonClient {
     }
 
     async fn call_inner(&mut self, req: ClientRequest) -> Result<ClientResponse, Box<dyn Error>> {
-        self.req_stream.send(req).await?;
-        self.req_stream.flush().await?;
+        interruptable!(self.req_stream.send(req.clone()).await)?;
+        interruptable!(self.req_stream.flush().await)?;
         trace!("flushed, waiting ...");
-        match self.req_stream.next().await {
-            Some(Ok(res)) => {
-                debug!("Response -> {:?}", res);
-                Ok(res)
-            }
-            _ => {
-                error!("Error making request to kanidm_unixd");
-                Err(Box::new(IoError::other("oh no!")))
+        loop {
+            match self.req_stream.next().await {
+                Some(Ok(res)) => {
+                    debug!("Response -> {:?}", res);
+                    break Ok(res);
+                }
+                Some(Err(err)) if err.kind() == ErrorKind::Interrupted => continue,
+                Some(Err(err)) => break Err(Box::new(err)),
+                None => {
+                    error!("Error making request to kanidm_unixd");
+                    break Err(Box::new(IoError::other("oh no!")));
+                }
             }
         }
     }

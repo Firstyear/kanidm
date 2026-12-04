@@ -14,6 +14,9 @@
 #[macro_use]
 extern crate tracing;
 
+#[macro_use]
+pub(crate) mod macros;
+
 #[cfg(target_family = "unix")]
 pub mod client;
 #[cfg(target_family = "unix")]
