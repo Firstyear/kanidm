@@ -829,7 +829,7 @@ impl Drop for DbWriteTxn<'_> {
     // Abort
     fn drop(&mut self) {
         if !self.committed {
-            warn!("Aborting BE WR txn");
+            debug!("Aborting BE WR txn");
             #[allow(clippy::expect_used)]
             self.conn
                 .execute("ROLLBACK TRANSACTION", [])
