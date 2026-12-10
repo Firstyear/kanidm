@@ -278,6 +278,7 @@ async fn test_fixture(rsclient: KanidmClient) {
 #[tokio::test]
 async fn test_cache_sshkey() {
     let (cachelayer, async_refresh_rx, _adminclient) = setup_test(fixture(test_fixture)).await;
+
     // Force offline. Show we have no keys.
     cachelayer.mark_offline().await;
 
@@ -305,6 +306,32 @@ async fn test_cache_sshkey() {
         .expect("Failed to get from cache.");
     assert_eq!(sk.len(), 1);
     assert!(async_refresh_rx.is_empty());
+
+    // -- Now assert a local account prevents ssh keys working
+
+    // Important! This is what sets up that testaccount1 now can't resolve
+    // as they are a local account.
+    cachelayer
+        .reload_system_identities(
+            vec![EtcUser {
+                name: "testaccount1".to_string(),
+                uid: 30000,
+                gid: 30000,
+                password: Default::default(),
+                gecos: Default::default(),
+                homedir: Default::default(),
+                shell: Default::default(),
+            }],
+            vec![],
+            vec![],
+        )
+        .await;
+
+    let sk = cachelayer
+        .get_sshkeys("testaccount1")
+        .await
+        .expect("Failed to get from cache.");
+    assert_eq!(sk.len(), 0);
 }
 
 #[tokio::test]

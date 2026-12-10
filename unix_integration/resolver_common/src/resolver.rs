@@ -771,10 +771,21 @@ impl Resolver {
     // Get ssh keys for an account id
     #[instrument(level = "debug", skip(self))]
     pub async fn get_sshkeys(&self, account_id: &str) -> Result<Vec<String>, Error> {
+        let account_id = Id::Name(account_id.to_string());
+
+        // Don't allow a user account to map to a system one.
+        if self
+            .system_provider
+            .get_nssaccount(&account_id)
+            .await
+            .is_some()
+        {
+            debug!("system provider satisfied request");
+            return Ok(Vec::default());
+        }
+
         let current_time = SystemTime::now();
-        let token = self
-            .get_usertoken(&Id::Name(account_id.to_string()), current_time)
-            .await?;
+        let token = self.get_usertoken(&account_id, current_time).await?;
         Ok(token
             .map(|t| {
                 // Only return keys if the account is valid
