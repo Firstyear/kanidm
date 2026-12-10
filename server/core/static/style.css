@@ -180,13 +180,21 @@ nav a.navbar-brand {
 
 #cred-update-commit-bar {
   display: block;
-  /*
-  position: fixed;
-  bottom: .5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  */
-  background: white;
+  width: 100%;
+  max-width: none;
+}
+
+/* When there are unsaved changes, pin the bar to the bottom of the viewport */
+#cred-update-commit-bar.is-dirty {
+  position: sticky;
+  bottom: 0.5rem;
+  z-index: 1020;
+  border: 2px solid var(--bs-warning);
+  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.25);
+}
+
+#cred-update-commit-bar .toast-body {
+  padding: 0.5rem 0.75rem;
 }
 
 .icon-container {
