@@ -728,12 +728,23 @@ impl IdlSqliteWriteTransaction {
         std::mem::swap(&mut dropping, &mut self.conn);
 
         if let Some(conn) = dropping {
-            conn.execute("COMMIT TRANSACTION", [])
+            let result = conn
+                .execute("COMMIT TRANSACTION", [])
                 .map(|_| ())
-                .map_err(|e| {
-                    admin_error!(?e, "CRITICAL: failed to commit sqlite txn");
+                .map_err(|err| {
+                    error!(
+                        ?err,
+                        "CRITICAL: failed to commit sqlite txn. Begin rollback."
+                    );
                     OperationError::BackendEngine
-                })?;
+                });
+
+            if result.is_err() {
+                #[allow(clippy::expect_used)]
+                conn.execute("ROLLBACK TRANSACTION", [])
+                    .expect("Unable to rollback transaction! Can not proceed!!!");
+            }
+            // Connection is in a sensible state again, proceed.
 
             self.pool
                 .lock()
@@ -743,7 +754,7 @@ impl IdlSqliteWriteTransaction {
                 })?
                 .push_back(conn);
 
-            Ok(())
+            result
         } else {
             Err(OperationError::TransactionAlreadyCommitted)
         }
