@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 pub struct NavbarCtx {
     pub domain_info: DomainInfoRead,
     pub ui_hints: BTreeSet<UiHint>,
+    pub app_search_query: Option<String>,
 }
 
 impl NavbarCtx {
@@ -13,6 +14,7 @@ impl NavbarCtx {
         NavbarCtx {
             domain_info,
             ui_hints: ui_hints.clone(),
+            app_search_query: None,
         }
     }
 }

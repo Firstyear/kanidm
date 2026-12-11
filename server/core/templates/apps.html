@@ -5,5 +5,11 @@
 (% endblock %)
 
 (% block main %)
-	(( apps_partial|safe ))
+	<main class="container-lg">
+		<h2>Applications</h2>
+		<hr />
+		<div id="app-results" aria-live="polite">
+			(( apps_partial|safe ))
+		</div>
+	</main>
 (% endblock %)

@@ -1,10 +1,7 @@
-<main class="container-lg">
-	<div>
-		<h2>Applications</h2>
-	</div>
-	<hr />
-	(% if apps.is_empty() %)
+	(% if !has_linked_apps %)
 	<p>No linked applications available</p>
+	(% else if apps.is_empty() %)
+	<p>No applications match your search.</p>
 	(% else %)
 	<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
 		(% for app in apps %)
@@ -30,4 +27,3 @@
 		(% endfor %)
 	</div>
 	(% endif %)
-</main>

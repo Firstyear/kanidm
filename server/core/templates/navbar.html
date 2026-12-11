@@ -14,14 +14,14 @@
 
         <!-- this shows a button on mobile devices to open the menu-->
         <button class="navbar-toggler navbar-brand" type="button"
-            data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
-            aria-controls="navbarCollapse" aria-expanded="false"
+            data-bs-toggle="collapse" data-bs-target=".navbar-menu"
+            aria-controls="navbarCollapse navbarAccount" aria-expanded="false"
             aria-label="Toggle navigation">
             <svg class="navbar-toggle-icon" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'>
                 <path stroke='currentColor' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/></svg>
         </button>
 
-        <div class="collapse navbar-collapse" id="navbarCollapse">
+        <div class="collapse navbar-collapse navbar-menu flex-md-grow-0" id="navbarCollapse">
             <ul class="navbar-nav">
                 <li>
                     <a class="nav-link" href=((Urls::Apps))>
@@ -38,7 +38,23 @@
                 </li>
                 (% endif %)
             </ul>
-            <ul class="navbar-nav ms-md-auto">
+        </div>
+        (% if let Some(query) = navbar_ctx.app_search_query %)
+        <form role="search" method="get" action="(( Urls::Apps ))" class="col-12 col-md my-2 my-md-0 mx-md-3 position-relative"
+            hx-get="(( Urls::Apps ))" hx-target="#app-results"
+            hx-trigger="input delay:250ms, submit" hx-sync="this:replace">
+            <label for="app-search" class="visually-hidden">Search applications</label>
+            <svg aria-hidden="true" class="position-absolute top-50 start-0 translate-middle-y ms-3 pe-none text-body-secondary"
+                width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m15.5 15.5 5 5" stroke-linecap="round" />
+            </svg>
+            <input id="app-search" class="form-control ps-5" type="search" name="q"
+                placeholder="Search applications" value="(( query ))" />
+        </form>
+        (% endif %)
+        <div class="collapse navbar-collapse navbar-menu flex-md-grow-0 ms-md-auto" id="navbarAccount">
+            <ul class="navbar-nav">
                 <li>
                     <a class="nav-link" href="#" data-bs-toggle="modal"
                         data-bs-target="#signoutModal">Sign out</a>

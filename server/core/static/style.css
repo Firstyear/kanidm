@@ -79,6 +79,12 @@ nav a.navbar-brand {
   transition: var(--navbar-colors-transition);
 }
 
+@media (min-width: 768px) {
+  #app-search {
+    max-width: 18rem;
+  }
+}
+
 .kanidm_logo {
   width: 12em;
   height: 12em;
