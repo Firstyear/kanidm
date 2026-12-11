@@ -10,11 +10,12 @@
 #[cfg(all(target_family = "unix", feature = "selinux"))]
 use crate::selinux_util;
 use crate::{constants::*, unix_passwd::UnixIntegrationError};
+use kanidm_utils::read_secrets_file;
 use serde::Deserialize;
 use std::{
     env,
     fmt::{Display, Formatter},
-    fs::{read_to_string, File},
+    fs::File,
     io::{ErrorKind, Read},
     path::{Path, PathBuf},
 };
@@ -504,27 +505,15 @@ impl UnixdConfig {
                 .unwrap_or(service_account_token_path_env);
 
             let service_account_token = if service_account_token_path.exists() {
-                let token_string = read_to_string(&service_account_token_path).map_err(|err| {
-                    error!(
-                        ?err,
-                        "Unable to open and read service account token file '{}'",
-                        service_account_token_path.display()
-                    );
-                    UnixIntegrationError
-                })?;
-
                 let token_string =
-                    token_string
-                        .lines()
-                        .next()
-                        .map(String::from)
-                        .ok_or_else(|| {
-                            error!(
-                                "Service account token file '{}' does not contain an api token",
-                                service_account_token_path.display()
-                            );
-                            UnixIntegrationError
-                        })?;
+                    read_secrets_file(&service_account_token_path).map_err(|err| {
+                        error!(
+                            ?err,
+                            "Unable to open and read service account token file '{}'",
+                            service_account_token_path.display()
+                        );
+                        UnixIntegrationError
+                    })?;
 
                 Some(token_string)
             } else {
