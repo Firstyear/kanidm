@@ -7012,6 +7012,7 @@ dependencies = [
  "kanidm_lib_crypto",
  "kanidm_lib_file_permissions",
  "kanidm_proto",
+ "kanidm_utils",
  "kanidm_utils_users",
  "kanidmd_core",
  "kanidmd_testkit",

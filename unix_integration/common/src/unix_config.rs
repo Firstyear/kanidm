@@ -130,7 +130,7 @@ struct ConfigV2 {
     gid_attr_map: Option<String>,
     selinux: Option<bool>,
 
-    hsm_pin_path: Option<String>,
+    hsm_pin_path: Option<PathBuf>,
     hsm_type: Option<String>,
     tpm_tcti_name: Option<String>,
 
@@ -175,7 +175,7 @@ struct ConfigInt {
     #[serde(default)]
     allow_local_account_override: Vec<String>,
 
-    hsm_pin_path: Option<String>,
+    hsm_pin_path: Option<PathBuf>,
     hsm_type: Option<String>,
     tpm_tcti_name: Option<String>,
 
@@ -228,7 +228,7 @@ pub struct UnixdConfig {
     pub gid_attr_map: UidAttr,
     pub selinux: bool,
     pub hsm_type: HsmType,
-    pub hsm_pin_path: String,
+    pub hsm_pin_path: PathBuf,
     pub tpm_tcti_name: String,
     pub kanidm_config: Option<KanidmConfig>,
 }
@@ -298,6 +298,8 @@ impl UnixdConfig {
             Ok(val) => val,
             Err(_) => DEFAULT_HSM_PIN_PATH.into(),
         };
+
+        let hsm_pin_path = PathBuf::from(hsm_pin_path);
 
         UnixdConfig {
             cache_db_path,
