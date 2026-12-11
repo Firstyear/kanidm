@@ -909,6 +909,8 @@ pub static IDM_ACP_MAIL_SERVERS_DL8: LazyLock<BuiltinAcp> = LazyLock::new(|| Bui
         Attribute::Spn,
         Attribute::DisplayName,
         Attribute::Mail,
+        Attribute::MailboxAddress,
+        Attribute::MailboxAlias,
         Attribute::Member,
         Attribute::DynMember,
         Attribute::MemberOf,
@@ -2186,5 +2188,32 @@ pub static IDM_ACP_FEATURE_MANAGE: LazyLock<BuiltinAcp> = LazyLock::new(|| Built
     ],
     modify_removed_attrs: vec![Attribute::Enabled],
     modify_present_attrs: vec![Attribute::Enabled],
+    ..Default::default()
+});
+
+pub static IDM_ACP_MTA_ADMIN: LazyLock<BuiltinAcp> = LazyLock::new(|| BuiltinAcp {
+    classes: vec![
+        EntryClass::Object,
+        EntryClass::AccessControlProfile,
+        EntryClass::AccessControlModify,
+        EntryClass::AccessControlSearch,
+    ],
+    name: "idm_acp_mta_admin",
+    uuid: UUID_IDM_ACP_MTA_ADMIN,
+    description: "Builtin IDM Control that allows control over MTA related attributes.",
+    receiver: BuiltinAcpReceiver::Group(vec![UUID_IDM_MTA_ADMINS]),
+    target: BuiltinAcpTarget::Filter(ProtoFilter::And(vec![
+        match_class_filter!(EntryClass::Account),
+        FILTER_ANDNOT_HP_OR_RECYCLED_OR_TOMBSTONE.clone(),
+    ])),
+    search_attrs: vec![
+        Attribute::Class,
+        Attribute::Uuid,
+        Attribute::Name,
+        Attribute::MailboxAddress,
+        Attribute::MailboxAlias,
+    ],
+    modify_removed_attrs: vec![Attribute::MailboxAddress, Attribute::MailboxAlias],
+    modify_present_attrs: vec![Attribute::MailboxAddress, Attribute::MailboxAlias],
     ..Default::default()
 });

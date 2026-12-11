@@ -131,6 +131,8 @@ pub fn phase_1_schema_attrs() -> Vec<SchemaAttribute> {
         SCHEMA_ATTR_OAUTH2_TOKEN_INTROSPECT_ENDPOINT.clone(),
         // DL_1_13
         SCHEMA_ATTR_OAUTH2_RFC9068_TOKENS.clone(),
+        SCHEMA_ATTR_MAILBOX_ADDRESS.clone(),
+        SCHEMA_ATTR_MAILBOX_ALIAS.clone(),
     ]
 }
 
@@ -248,6 +250,7 @@ pub fn phase_6_builtin_non_admin_entries() -> Result<Vec<EntryInitNew>, Operatio
         BUILTIN_GROUP_MESSAGE_SENDERS.clone().try_into()?,
         BUILTIN_GROUP_OAUTH2_CLIENT_ADMINS.clone().try_into()?,
         BUILTIN_GROUP_OAUTH2_ACCOUNT_ADMINS.clone().try_into()?,
+        BUILTIN_GROUP_IDM_MTA_ADMINS.clone().try_into()?,
         // Write deps on read.clone().try_into()?, so write must be added first.
         // All members must exist before we write HP
         IDM_HIGH_PRIVILEGE_DL8.clone().try_into()?,
@@ -326,6 +329,8 @@ pub fn phase_7_builtin_access_control_profiles() -> Vec<EntryInitNew> {
         IDM_ACP_OAUTH2_MANAGE_BASIC.clone().into(),
         // DL_1_12
         IDM_ACP_FEATURE_MANAGE.clone().into(),
+        // DL_1_13
+        IDM_ACP_MTA_ADMIN.clone().into(),
     ]
 }
 

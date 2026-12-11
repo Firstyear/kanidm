@@ -1093,6 +1093,34 @@ pub static SCHEMA_ATTR_S256: LazyLock<SchemaAttribute> = LazyLock::new(|| Schema
     ..Default::default()
 });
 
+pub static SCHEMA_ATTR_MAILBOX_ADDRESS: LazyLock<SchemaAttribute> =
+    LazyLock::new(|| SchemaAttribute {
+        uuid: UUID_SCHEMA_ATTR_MAILBOX_ADDRESS,
+        name: Attribute::MailboxAddress,
+        description: "Mail Box addresses of the object - this is used by an MTA to route email."
+            .to_string(),
+        indexed: true,
+        unique: false,
+        multivalue: true,
+        sync_allowed: true,
+        syntax: SyntaxType::EmailAddress,
+        ..Default::default()
+    });
+
+pub static SCHEMA_ATTR_MAILBOX_ALIAS: LazyLock<SchemaAttribute> =
+    LazyLock::new(|| SchemaAttribute {
+        uuid: UUID_SCHEMA_ATTR_MAILBOX_ALIAS,
+        name: Attribute::MailboxAlias,
+        description: "Mail Box aliases of the object - this is used by an MTA to route email."
+            .to_string(),
+        indexed: true,
+        unique: false,
+        multivalue: true,
+        sync_allowed: true,
+        syntax: SyntaxType::Utf8StringInsensitiveN,
+        ..Default::default()
+    });
+
 // === classes ===
 pub static SCHEMA_CLASS_PERSON_DL14: LazyLock<SchemaClass> = LazyLock::new(|| SchemaClass {
     uuid: UUID_SCHEMA_CLASS_PERSON,
@@ -1111,6 +1139,8 @@ pub static SCHEMA_CLASS_PERSON_DL14: LazyLock<SchemaClass> = LazyLock::new(|| Sc
         Attribute::UserAuthTokenSession,
         Attribute::OAuth2Session,
         Attribute::Mail,
+        Attribute::MailboxAddress,
+        Attribute::MailboxAlias,
         Attribute::LegalName,
         Attribute::ApplicationPassword,
         Attribute::PasswordChangedTime,
@@ -1232,6 +1262,8 @@ pub static SCHEMA_CLASS_SERVICE_ACCOUNT_DL7: LazyLock<SchemaClass> =
             Attribute::OAuth2ConsentScopeMap,
             Attribute::Description,
             Attribute::Mail,
+            Attribute::MailboxAddress,
+            Attribute::MailboxAlias,
             Attribute::PrimaryCredential,
             Attribute::ApiTokenSession,
         ],

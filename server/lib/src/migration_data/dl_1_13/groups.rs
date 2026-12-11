@@ -368,8 +368,6 @@ pub static BUILTIN_GROUP_OAUTH2_ACCOUNT_ADMINS: LazyLock<BuiltinGroup> =
         ..Default::default()
     });
 
-// at some point vs code just gives up on syntax highlighting inside ...
-
 pub static IDM_ALL_PERSONS: LazyLock<BuiltinGroup> = LazyLock::new(|| BuiltinGroup {
     name: "idm_all_persons",
     description: "Builtin IDM dynamic group containing all persons.",
@@ -437,6 +435,26 @@ pub static IDM_ACCOUNT_MAIL_READ: LazyLock<BuiltinGroup> = LazyLock::new(|| {
 }
 });
 
+pub static BUILTIN_GROUP_IDM_MTA_ADMINS: LazyLock<BuiltinGroup> = LazyLock::new(|| {
+    BuiltinGroup {
+        name: "idm_mta_admins",
+        description: "Members of this group will have access to read and write MTA related attributes on entries.",
+        entry_managed_by: Some(UUID_IDM_ADMINS),
+        uuid: UUID_IDM_MTA_ADMINS,
+        ..Default::default()
+}
+});
+
+pub static BUILTIN_GROUP_APPLICATION_ADMINS_DL8: LazyLock<BuiltinGroup> =
+    LazyLock::new(|| BuiltinGroup {
+        name: "idm_application_admins",
+        uuid: UUID_IDM_APPLICATION_ADMINS,
+        description: "Builtin Application Administration Group.",
+        entry_managed_by: Some(UUID_IDM_ADMINS),
+        members: vec![UUID_IDM_ADMINS],
+        ..Default::default()
+    });
+
 /// This must be the last group to init to include the UUID of the other high priv groups.
 pub static IDM_HIGH_PRIVILEGE_DL8: LazyLock<BuiltinGroup> = LazyLock::new(|| {
     BuiltinGroup {
@@ -469,18 +487,9 @@ pub static IDM_HIGH_PRIVILEGE_DL8: LazyLock<BuiltinGroup> = LazyLock::new(|| {
             UUID_IDM_MESSAGE_SENDERS,
             UUID_IDM_OAUTH2_CLIENT_ADMINS,
             UUID_IDM_OAUTH2_ACCOUNT_ADMINS,
+            UUID_IDM_MTA_ADMINS,
             UUID_IDM_HIGH_PRIVILEGE,
         ],
         ..Default::default()
 }
 });
-
-pub static BUILTIN_GROUP_APPLICATION_ADMINS_DL8: LazyLock<BuiltinGroup> =
-    LazyLock::new(|| BuiltinGroup {
-        name: "idm_application_admins",
-        uuid: UUID_IDM_APPLICATION_ADMINS,
-        description: "Builtin Application Administration Group.",
-        entry_managed_by: Some(UUID_IDM_ADMINS),
-        members: vec![UUID_IDM_ADMINS],
-        ..Default::default()
-    });
