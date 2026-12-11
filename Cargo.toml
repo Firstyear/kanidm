@@ -45,6 +45,7 @@ members = [
     "libs/sketching",
     "libs/templating",
     "libs/users",
+    "libs/utils",
 ]
 
 exclude = [
@@ -143,6 +144,7 @@ kanidm_lib_crypto = { path = "./libs/crypto", version = "=1.13.0-dev" }
 kanidm_lib_file_permissions = { path = "./libs/file_permissions", version = "=1.13.0-dev" }
 kanidm_proto = { path = "./proto", version = "=1.13.0-dev" }
 kanidm_utils_users = { path = "./libs/users", version = "=1.13.0-dev" }
+kanidm_utils = { path = "./libs/utils", version = "=1.13.0-dev" }
 nss_sparkle_common = { path = "./unix_integration/nss_sparkle_common", version = "=1.13.0-dev" }
 pam_sparkle_common = { path = "./unix_integration/pam_sparkle_common", version = "=1.13.0-dev" }
 rlm_kanidm_shared = { path = "./rlm_kanidm/shared", version = "=1.13.0-dev" }

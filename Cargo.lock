@@ -4103,6 +4103,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kanidm_utils"
+version = "1.13.0-dev"
+
+[[package]]
 name = "kanidm_utils_users"
 version = "1.13.0-dev"
 dependencies = [
