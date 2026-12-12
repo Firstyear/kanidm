@@ -82,19 +82,27 @@ impl OAuth2 {
                         entry.add_ava(Attribute::OAuth2RsBasicSecret, v);
                 }
 
-            let has_rs256 = entry.get_ava_single_bool(Attribute::OAuth2JwtLegacyCryptoEnable).unwrap_or(false);
+            let has_rs256 = if domain_level >= DOMAIN_LEVEL_1_13 {
+                    entry.get_ava_single_asymmetric_alg(Attribute::OAuth2IdTokenAlgorithm)
+                        .unwrap_or_default() == AsymmetricAlg::RS256
+                } else {
+                    entry.get_ava_single_bool(Attribute::OAuth2JwtLegacyCryptoEnable).unwrap_or(false)
+                };
 
             if domain_level >= DOMAIN_LEVEL_10 {
                 debug!("Generating OAuth2 Key Object");
                 // OAuth2 now requires a KeyObject, configure it now.
                 entry.add_ava(Attribute::Class, EntryClass::KeyObject.to_value());
                 entry.add_ava(Attribute::Class, EntryClass::KeyObjectJwtEs256.to_value());
-                entry.add_ava(Attribute::Class, EntryClass::KeyObjectJweA128GCM.to_value());
+
                 if has_rs256 {
                     entry.add_ava(Attribute::Class, EntryClass::KeyObjectJwtRs256.to_value());
                 }
+
                 if domain_level >= DOMAIN_LEVEL_1_12 {
                     entry.add_ava(Attribute::Class, EntryClass::KeyObjectJweA256GCM.to_value());
+                } else {
+                    entry.add_ava(Attribute::Class, EntryClass::KeyObjectJweA128GCM.to_value());
                 }
             } else {
                 if !entry.attribute_pres(Attribute::OAuth2RsTokenKey) {

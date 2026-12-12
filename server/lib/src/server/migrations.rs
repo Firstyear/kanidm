@@ -1026,6 +1026,33 @@ impl QueryServerWriteTransaction<'_> {
 
         self.reload()?;
 
+        // Update any holder of the Legacy Crypto Enable flag to have RS256 enabled in their
+        // algorithm selection.
+        let filter = filter_all!(f_and!([
+            f_eq(Attribute::Class, EntryClass::OAuth2ResourceServer.into()),
+            f_eq(
+                Attribute::OAuth2JwtLegacyCryptoEnable,
+                PartialValue::Bool(true)
+            )
+        ]));
+
+        let modlist = ModifyList::new_set(
+            Attribute::OAuth2IdTokenAlgorithm,
+            ValueSetAsymmetricAlg::new(AsymmetricAlg::RS256),
+        );
+
+        self.internal_modify(&filter, &modlist)?;
+
+        // Purge the legacy flag now.
+        let filter = filter_all!(f_eq(
+            Attribute::Class,
+            EntryClass::OAuth2ResourceServer.into()
+        ));
+
+        let modlist = ModifyList::new_purge(Attribute::OAuth2JwtLegacyCryptoEnable);
+
+        self.internal_modify(&filter, &modlist)?;
+
         Ok(())
     }
 
