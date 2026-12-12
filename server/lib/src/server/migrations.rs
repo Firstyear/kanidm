@@ -1571,6 +1571,43 @@ mod tests {
 
         assert_eq!(db_domain_version, DOMAIN_LEVEL_1_12);
 
+        // Setup an OAuth2 Client
+        let oauth2_client_uuid = Uuid::new_v4();
+        let oauth2_client_entry = EntryInitNew::from_iter([
+            (
+                Attribute::Class,
+                ValueSetIutf8N::from_iter([
+                    EntryClass::Object.into(),
+                    EntryClass::Account.into(),
+                    EntryClass::OAuth2ResourceServer.into(),
+                    EntryClass::OAuth2ResourceServerBasic.into(),
+                ])
+                .unwrap() as _,
+            ),
+            (Attribute::Name, ValueSetIname::new("test_oauth2_client")),
+            (
+                Attribute::DisplayName,
+                vs_utf8!("test_oauth2_client".to_string()),
+            ),
+            (Attribute::Uuid, vs_uuid!(oauth2_client_uuid)),
+            (
+                Attribute::OAuth2RsOriginLanding,
+                ValueSetUrl::new(Url::parse("https://demo.example.com").unwrap()) as ValueSet,
+            ),
+            (
+                Attribute::OAuth2JwtLegacyCryptoEnable,
+                ValueSetBool::new(true),
+            ),
+        ]);
+
+        write_txn
+            .internal_create(vec![oauth2_client_entry])
+            .expect("Unable to create entries");
+
+        let oauth2_client_entry_pre = write_txn
+            .internal_search_uuid(oauth2_client_uuid)
+            .expect("Unable to load oauth2 client");
+
         write_txn.commit().expect("Unable to commit");
 
         // == pre migration verification. ==
@@ -1589,6 +1626,20 @@ mod tests {
             .expect("Unable to set domain level to version 1_13");
 
         // post migration verification.
+
+        let oauth2_client_entry_post = write_txn
+            .internal_search_uuid(oauth2_client_uuid)
+            .expect("Unable to load oauth2 client");
+
+        // Must now have the A256GCM class
+        assert!(oauth2_client_entry_post
+            .get_ava_set(Attribute::OAuth2JwtLegacyCryptoEnable)
+            .is_none());
+
+        assert_eq!(
+            oauth2_client_entry_post.get_ava_set(Attribute::OAuth2IdTokenAlgorithm),
+            Some(AsymmetricAlg::RS256)
+        );
 
         write_txn.commit().expect("Unable to commit");
     }

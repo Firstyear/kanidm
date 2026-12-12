@@ -7,12 +7,13 @@ use kanidm_proto::scim_v1::ScimAsymmetricAlg;
 use num_enum::{IntoPrimitive, TryFromPrimitive};
 use std::fmt;
 
-#[derive(Debug, Clone, Copy, IntoPrimitive, TryFromPrimitive, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, IntoPrimitive, TryFromPrimitive, PartialEq, Eq, Default)]
 #[repr(i32)]
 pub enum AsymmetricAlg {
+    #[default]
+    RS256 = -257,
     ES384 = -35,
     ES256 = -7,
-    RS256 = -257,
 }
 
 impl fmt::Display for AsymmetricAlg {

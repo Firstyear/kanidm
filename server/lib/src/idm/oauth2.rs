@@ -948,30 +948,48 @@ impl Oauth2ResourceServersWriteTransaction<'_> {
                     BTreeMap::default()
                 };
 
-                let sign_alg = if ent
-                    .get_ava_single_bool(Attribute::OAuth2JwtLegacyCryptoEnable)
-                    .unwrap_or(false)
-                {
-                    // Add the relevant KID's to the lookup map.
-                    kid_map.extend(
-                        key_object
-                            .jws_rs256_kid()
-                            .into_iter()
-                            .map(|kid| (kid.clone(), client_id.clone())),
-                    );
-
-                    SignatureAlgo::Rs256
+                let sign_alg = if domain_level >= DOMAIN_LEVEL_1_13 {
+                    ent.get_ava_single_asymmetric_alg(Attribute::OAuth2IdTokenAlgorithm)
+                        .unwrap_or_default()
                 } else {
-                    // Add the relevant KID's to the lookup map.
-                    kid_map.extend(
-                        key_object
-                            .jws_es256_kid()
-                            .into_iter()
-                            .map(|kid| (kid.clone(), client_id.clone())),
-                    );
-
-                    SignatureAlgo::Es256
+                    if ent
+                        .get_ava_single_bool(Attribute::OAuth2JwtLegacyCryptoEnable)
+                        .unwrap_or(false)
+                    {
+                        AsymmetricAlg::RS256
+                    } else {
+                        AsymmetricAlg::ES256
+                    }
                 };
+
+                let sign_alg = match sign_alg {
+                    AsymmetricAlg::RS256 => SignatureAlgo::Rs256,
+                    AsymmetricAlg::ES256 => SignatureAlgo::Es256,
+                    alg => {
+                        error!(%alg, "Unsupported id_token signing algorithm was requested.");
+                        return Err(OperationError::InvalidEntryState);
+                    }
+                };
+
+                // Add the relevant KID's to the lookup map.
+                match sign_alg {
+                    SignatureAlgo::Rs256 => {
+                        kid_map.extend(
+                            key_object
+                                .jws_rs256_kid()
+                                .into_iter()
+                                .map(|kid| (kid.clone(), client_id.clone())),
+                        );
+                    }
+                    SignatureAlgo::Es256 => {
+                        kid_map.extend(
+                            key_object
+                                .jws_es256_kid()
+                                .into_iter()
+                                .map(|kid| (kid.clone(), client_id.clone())),
+                        );
+                    }
+                }
 
                 // We also need the encryption keyids
                 if domain_level >= DOMAIN_LEVEL_1_12 {

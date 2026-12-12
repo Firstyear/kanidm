@@ -174,6 +174,7 @@ pub const ATTR_OAUTH2_CLIENT_ID: &str = "oauth2_client_id";
 pub const ATTR_OAUTH2_CLIENT_SECRET: &str = "oauth2_client_secret";
 pub const ATTR_OAUTH2_CONSENT_SCOPE_MAP: &str = "oauth2_consent_scope_map";
 pub const ATTR_OAUTH2_DEVICE_FLOW_ENABLE: &str = "oauth2_device_flow_enable";
+pub const ATTR_OAUTH2_ID_TOKEN_ALGORITHM: &str = "oauth2_id_token_algorithm";
 pub const ATTR_OAUTH2_JWT_LEGACY_CRYPTO_ENABLE: &str = "oauth2_jwt_legacy_crypto_enable";
 pub const ATTR_OAUTH2_PREFER_SHORT_USERNAME: &str = "oauth2_prefer_short_username";
 pub const ATTR_OAUTH2_REFRESH_TOKEN_EXPIRY: &str = "oauth2_refresh_token_expiry";
