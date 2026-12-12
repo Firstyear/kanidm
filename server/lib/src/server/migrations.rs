@@ -1608,6 +1608,14 @@ mod tests {
             .internal_search_uuid(oauth2_client_uuid)
             .expect("Unable to load oauth2 client");
 
+        assert!(oauth2_client_entry_pre
+            .get_ava_set(Attribute::OAuth2JwtLegacyCryptoEnable)
+            .is_some());
+
+        assert!(oauth2_client_entry_pre
+            .get_ava_set(Attribute::OAuth2IdTokenAlgorithm)
+            .is_none());
+
         write_txn.commit().expect("Unable to commit");
 
         // == pre migration verification. ==
@@ -1637,7 +1645,8 @@ mod tests {
             .is_none());
 
         assert_eq!(
-            oauth2_client_entry_post.get_ava_set(Attribute::OAuth2IdTokenAlgorithm),
+            oauth2_client_entry_post
+                .get_ava_single_asymmetric_alg(Attribute::OAuth2IdTokenAlgorithm),
             Some(AsymmetricAlg::RS256)
         );
 

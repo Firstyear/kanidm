@@ -10,9 +10,9 @@ use std::fmt;
 #[derive(Debug, Clone, Copy, IntoPrimitive, TryFromPrimitive, PartialEq, Eq, Default)]
 #[repr(i32)]
 pub enum AsymmetricAlg {
-    #[default]
     RS256 = -257,
     ES384 = -35,
+    #[default]
     ES256 = -7,
 }
 
