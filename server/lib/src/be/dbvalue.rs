@@ -969,8 +969,7 @@ impl DbValueSetV2 {
             | DbValueSetV2::UuidSingle(_)
             | DbValueSetV2::Json(_)
             | DbValueSetV2::Message(_)
-            | DbValueSetV2::AsymmetricAlg(_)
-            => 1,
+            | DbValueSetV2::AsymmetricAlg(_) => 1,
         }
     }
 

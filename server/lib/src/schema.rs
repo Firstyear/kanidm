@@ -383,8 +383,7 @@ impl SchemaAttribute {
                 SyntaxType::Json => matches!(v, Value::Json(_)),
                 SyntaxType::Sha256 => matches!(v, Value::Sha256(_)),
                 SyntaxType::EcKeyPrivate => matches!(v, Value::SecretValue(_)),
-                SyntaxType::AsymmetricAlg |
-                SyntaxType::UuidN | SyntaxType::Message => false,
+                SyntaxType::AsymmetricAlg | SyntaxType::UuidN | SyntaxType::Message => false,
             };
         if r {
             Ok(())

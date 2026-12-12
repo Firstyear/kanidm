@@ -47,7 +47,7 @@ impl From<AsymmetricAlg> for ScimAsymmetricAlg {
 
 #[derive(Debug, Clone)]
 pub struct ValueSetAsymmetricAlg {
-    alg: AsymmetricAlg
+    alg: AsymmetricAlg,
 }
 
 impl ValueSetAsymmetricAlg {
@@ -56,26 +56,21 @@ impl ValueSetAsymmetricAlg {
     }
 
     pub fn from_dbvs2(data: i32) -> Result<ValueSet, OperationError> {
-        let alg = AsymmetricAlg::try_from(data)
-            .map_err(|_| OperationError::InvalidValueState)?;
+        let alg = AsymmetricAlg::try_from(data).map_err(|_| OperationError::InvalidValueState)?;
         Ok(Box::new(Self { alg }))
     }
-
 }
 
 impl ValueSetScimPut for ValueSetAsymmetricAlg {
     fn from_scim_json_put(value: JsonValue) -> Result<ValueSetResolveStatus, OperationError> {
-        let alg: ScimAsymmetricAlg = serde_json::from_value(value)
-            .map_err(|err| {
-                error!(?err, "SCIM Asymmetric Algorithm syntax invalid");
-                OperationError::SC0035AsymmetricAlgSyntaxInvalid
-            })?;
+        let alg: ScimAsymmetricAlg = serde_json::from_value(value).map_err(|err| {
+            error!(?err, "SCIM Asymmetric Algorithm syntax invalid");
+            OperationError::SC0035AsymmetricAlgSyntaxInvalid
+        })?;
 
         let alg = AsymmetricAlg::from(alg);
 
-        Ok(ValueSetResolveStatus::Resolved(Box::new(Self {
-            alg,
-        })))
+        Ok(ValueSetResolveStatus::Resolved(Box::new(Self { alg })))
     }
 }
 
@@ -93,18 +88,18 @@ impl ValueSetT for ValueSetAsymmetricAlg {
 
     fn contains(&self, pv: &PartialValue) -> bool {
         match pv {
-            PartialValue::Iutf8(s) => {
-                match self.alg {
-                    AsymmetricAlg::ES384 => s == "ES384",
-                    AsymmetricAlg::ES256 => s == "ES256",
-                    AsymmetricAlg::RS256 => s == "RS256",
-                }
-            }
+            PartialValue::Iutf8(s) => match self.alg {
+                AsymmetricAlg::ES384 => s == "ES384",
+                AsymmetricAlg::ES256 => s == "ES256",
+                AsymmetricAlg::RS256 => s == "RS256",
+            },
             _ => false,
         }
     }
 
-    fn len(&self) -> usize { 1 }
+    fn len(&self) -> usize {
+        1
+    }
 
     fn syntax(&self) -> SyntaxType {
         SyntaxType::AsymmetricAlg
@@ -119,11 +114,9 @@ impl ValueSetT for ValueSetAsymmetricAlg {
     }
 
     fn to_scim_value(&self) -> Option<ScimResolveStatus> {
-        Some(
-        ScimResolveStatus::Resolved(
-            ScimAsymmetricAlg::from(self.alg).into()
-        )
-        )
+        Some(ScimResolveStatus::Resolved(
+            ScimAsymmetricAlg::from(self.alg).into(),
+        ))
     }
 
     fn to_db_valueset_v2(&self) -> DbValueSetV2 {
@@ -139,7 +132,8 @@ impl ValueSetT for ValueSetAsymmetricAlg {
     }
 
     fn equal(&self, other: &ValueSet) -> bool {
-        other.to_asymmetric_alg_single()
+        other
+            .to_asymmetric_alg_single()
             .map(|alg| alg == self.alg)
             .unwrap_or_default()
     }
@@ -153,4 +147,3 @@ impl ValueSetT for ValueSetAsymmetricAlg {
         Some(self.alg)
     }
 }
-

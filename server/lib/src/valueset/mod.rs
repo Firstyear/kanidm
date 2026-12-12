@@ -32,7 +32,7 @@ use webauthn_rs::prelude::{
 
 pub use self::{
     address::{ValueSetAddress, ValueSetEmailAddress},
-    algorithms::{ValueSetAsymmetricAlg, AsymmetricAlg},
+    algorithms::{AsymmetricAlg, ValueSetAsymmetricAlg},
     auditlogstring::{ValueSetAuditLogString, AUDIT_LOG_STRING_CAPACITY},
     binary::{ValueSetPrivateBinary, ValueSetPublicBinary},
     bool::ValueSetBool,

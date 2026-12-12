@@ -1555,8 +1555,7 @@ mod tests {
 
         match pass.material {
             Kdf::CRYPT_SHA512 { h } => assert_eq!(h, hash),
-            _ => assert!(false)
+            _ => assert!(false),
         }
-
     }
 }

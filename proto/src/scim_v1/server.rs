@@ -1,4 +1,4 @@
-use super::{ScimMail, ScimOauth2ClaimMapJoinChar, ScimSshPublicKey, ScimAsymmetricAlg};
+use super::{ScimAsymmetricAlg, ScimMail, ScimOauth2ClaimMapJoinChar, ScimSshPublicKey};
 use crate::{attribute::Attribute, internal::UiHint, v1::OutboundMessage};
 use crypto_glue::s256::Sha256Output;
 use scim_proto::{ScimEntry, ScimEntryHeader};

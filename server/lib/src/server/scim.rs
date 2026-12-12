@@ -443,7 +443,6 @@ impl QueryServerWriteTransaction<'_> {
             SyntaxType::Utf8StringInsensitive => ValueSetIutf8::from_scim_json_put(value),
             SyntaxType::Utf8StringInsensitiveN => ValueSetIutf8N::from_scim_json_put(value),
 
-
             // Not Yet ... if ever
             // SyntaxType::JsonFilter => ValueSetJsonFilter::from_scim_json_put(value),
             SyntaxType::JsonFilter => Err(OperationError::InvalidAttribute(

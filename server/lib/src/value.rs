@@ -477,29 +477,29 @@ impl SyntaxType {
             SyntaxType::OauthClaimMap => &[IndexType::Equality],
             SyntaxType::ApplicationPassword => &[IndexType::Equality],
             SyntaxType::Sha256 => &[IndexType::Equality],
-            SyntaxType::SecretUtf8String |
-            SyntaxType::UrlN |
-            SyntaxType::Url |
-            SyntaxType::OauthScope |
-            SyntaxType::PrivateBinary |
-            SyntaxType::JwsKeyEs256 |
-            SyntaxType::JwsKeyRs256 |
-            SyntaxType::UiHint |
-            SyntaxType::TotpSecret |
-            SyntaxType::AuditLogString |
-            SyntaxType::EcKeyPrivate |
-            SyntaxType::Image |
-            SyntaxType::CredentialType |
-            SyntaxType::WebauthnAttestationCaList |
-            SyntaxType::KeyInternal |
-            SyntaxType::HexString |
-            SyntaxType::Certificate |
-            SyntaxType::SyntaxId |
-            SyntaxType::IndexId |
-            SyntaxType::JsonFilter |
-            SyntaxType::Json |
-            SyntaxType::Message |
-            SyntaxType::AsymmetricAlg => &[],
+            SyntaxType::SecretUtf8String
+            | SyntaxType::UrlN
+            | SyntaxType::Url
+            | SyntaxType::OauthScope
+            | SyntaxType::PrivateBinary
+            | SyntaxType::JwsKeyEs256
+            | SyntaxType::JwsKeyRs256
+            | SyntaxType::UiHint
+            | SyntaxType::TotpSecret
+            | SyntaxType::AuditLogString
+            | SyntaxType::EcKeyPrivate
+            | SyntaxType::Image
+            | SyntaxType::CredentialType
+            | SyntaxType::WebauthnAttestationCaList
+            | SyntaxType::KeyInternal
+            | SyntaxType::HexString
+            | SyntaxType::Certificate
+            | SyntaxType::SyntaxId
+            | SyntaxType::IndexId
+            | SyntaxType::JsonFilter
+            | SyntaxType::Json
+            | SyntaxType::Message
+            | SyntaxType::AsymmetricAlg => &[],
         }
     }
 }

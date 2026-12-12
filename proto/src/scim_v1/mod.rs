@@ -154,7 +154,6 @@ pub enum ScimAsymmetricAlg {
     RS256,
 }
 
-
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, ToSchema)]
 pub struct AttrPath {
     pub a: Attribute,

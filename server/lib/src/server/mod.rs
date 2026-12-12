@@ -947,8 +947,7 @@ pub(crate) mod sealed {
                         | SyntaxType::Utf8StringInsensitiveN
                         | SyntaxType::JwsKeyEs256
                         | SyntaxType::JwsKeyRs256
-                        | SyntaxType::AsymmetricAlg
-                        => Ok(PartialValue::new_iutf8(value)),
+                        | SyntaxType::AsymmetricAlg => Ok(PartialValue::new_iutf8(value)),
                         SyntaxType::Utf8StringInameN | SyntaxType::Utf8StringIname => {
                             Ok(PartialValue::new_iname(value))
                         }
