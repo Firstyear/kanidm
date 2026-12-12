@@ -489,7 +489,7 @@ impl TryFrom<DbPasswordV1> for Password {
                 material: Kdf::CRYPT_SHA256 { h },
             }),
             DbPasswordV1::CRYPT_SHA512 { h } => Ok(Password {
-                material: Kdf::CRYPT_SHA256 { h },
+                material: Kdf::CRYPT_SHA512 { h },
             }),
         }
     }
@@ -1545,5 +1545,18 @@ mod tests {
         assert!(c.verify_ctx("password", Some((ctx, &key))).unwrap());
         assert!(!c.verify_ctx("password1", Some((ctx, &key))).unwrap());
         assert!(!c.verify_ctx("Password1", Some((ctx, &key))).unwrap());
+    }
+
+    #[test]
+    fn test_db_password_crypt_sha512_try_from() {
+        let hash = "{crypt}$6$aXn8azL8DXUyuMvj$9aJJC/KEUwygIpf2MTqjQa.f0MEXNg2cGFc62Fet8XpuDVDedM05CweAlxW6GWxnmHqp14CRf6zU7OQoE/bCu0".to_string();
+        let dbpass = DbPasswordV1::CRYPT_SHA512 { h: hash.clone() };
+        let pass = Password::try_from(dbpass).expect("failed to parse");
+
+        match pass.material {
+            Kdf::CRYPT_SHA512 { h } => assert_eq!(h, hash),
+            _ => assert!(false)
+        }
+
     }
 }
