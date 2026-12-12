@@ -1,4 +1,4 @@
-use super::{ScimMail, ScimOauth2ClaimMapJoinChar, ScimSshPublicKey};
+use super::{ScimMail, ScimOauth2ClaimMapJoinChar, ScimSshPublicKey, ScimAsymmetricAlg};
 use crate::{attribute::Attribute, internal::UiHint, v1::OutboundMessage};
 use crypto_glue::s256::Sha256Output;
 use scim_proto::{ScimEntry, ScimEntryHeader};
@@ -305,6 +305,8 @@ pub enum ScimValueKanidm {
 
     #[schema(value_type = Vec<String>)]
     Sha256(#[serde_as(as = "Vec<Hex>")] Vec<Sha256Output>),
+
+    AsymmetricAlg(ScimAsymmetricAlg),
 }
 
 #[serde_as]
@@ -581,5 +583,11 @@ impl From<OutboundMessage> for ScimValueKanidm {
 impl From<Vec<Sha256Output>> for ScimValueKanidm {
     fn from(set: Vec<Sha256Output>) -> Self {
         Self::Sha256(set)
+    }
+}
+
+impl From<ScimAsymmetricAlg> for ScimValueKanidm {
+    fn from(alg: ScimAsymmetricAlg) -> Self {
+        Self::AsymmetricAlg(alg)
     }
 }

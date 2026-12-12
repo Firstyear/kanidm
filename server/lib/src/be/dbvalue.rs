@@ -904,6 +904,8 @@ pub enum DbValueSetV2 {
     Message(OutboundMessage),
     #[serde(rename = "S256")]
     Sha256(BTreeSet<Sha256Output>),
+    #[serde(rename = "AA")]
+    AsymmetricAlg(i32),
 }
 
 impl DbValueSetV2 {
@@ -966,7 +968,9 @@ impl DbValueSetV2 {
             | DbValueSetV2::UrlSingle(_)
             | DbValueSetV2::UuidSingle(_)
             | DbValueSetV2::Json(_)
-            | DbValueSetV2::Message(_) => 1,
+            | DbValueSetV2::Message(_)
+            | DbValueSetV2::AsymmetricAlg(_)
+            => 1,
         }
     }
 

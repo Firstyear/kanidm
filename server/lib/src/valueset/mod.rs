@@ -32,6 +32,7 @@ use webauthn_rs::prelude::{
 
 pub use self::{
     address::{ValueSetAddress, ValueSetEmailAddress},
+    algorithms::{ValueSetAsymmetricAlg, AsymmetricAlg},
     auditlogstring::{ValueSetAuditLogString, AUDIT_LOG_STRING_CAPACITY},
     binary::{ValueSetPrivateBinary, ValueSetPublicBinary},
     bool::ValueSetBool,
@@ -70,6 +71,7 @@ pub use self::{
 use self::{apppwd::ValueSetApplicationPassword, image::ValueSetImage};
 
 mod address;
+mod algorithms;
 mod apppwd;
 mod auditlogstring;
 mod binary;
@@ -701,6 +703,11 @@ pub trait ValueSetT: std::fmt::Debug + DynClone {
         None
     }
 
+    fn to_asymmetric_alg_single(&self) -> Option<AsymmetricAlg> {
+        debug_assert!(false);
+        None
+    }
+
     fn repl_merge_valueset(
         &self,
         _older: &ValueSet,
@@ -1089,6 +1096,8 @@ pub fn from_db_valueset_v2(dbvs: DbValueSetV2) -> Result<ValueSet, OperationErro
         DbValueSetV2::Json(object) => Ok(ValueSetJson::new(object)),
         DbValueSetV2::Sha256(set) => ValueSetSha256::from_dbvs2(set),
         DbValueSetV2::Message(object) => Ok(ValueSetMessage::new(object)),
+        DbValueSetV2::AsymmetricAlg(data) => ValueSetAsymmetricAlg::from_dbvs2(data),
+
         DbValueSetV2::EcKeyPrivate(_) | DbValueSetV2::RestrictedString(_) => {
             error!("Use of a deprecated database type");
             debug_assert!(false);

@@ -146,6 +146,15 @@ pub struct ScimApplicationPasswordCreate {
     pub label: String,
 }
 
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, ToSchema)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum ScimAsymmetricAlg {
+    ES384,
+    ES256,
+    RS256,
+}
+
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, ToSchema)]
 pub struct AttrPath {
     pub a: Attribute,

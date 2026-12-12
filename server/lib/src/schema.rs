@@ -287,6 +287,10 @@ impl SchemaAttribute {
                 matches!(v, PartialValue::Uuid(_)) || matches!(v, PartialValue::Refer(_))
             }
             SyntaxType::Sha256 => matches!(v, PartialValue::Sha256(_)),
+
+            // Can look up by str
+            SyntaxType::AsymmetricAlg => matches!(v, PartialValue::Iutf8(_)),
+
             // SyntaxType::Json => matches!(v, PartialValue::Json),
             // Should not be queried
             SyntaxType::Json | SyntaxType::Message => false,
@@ -379,6 +383,7 @@ impl SchemaAttribute {
                 SyntaxType::Json => matches!(v, Value::Json(_)),
                 SyntaxType::Sha256 => matches!(v, Value::Sha256(_)),
                 SyntaxType::EcKeyPrivate => matches!(v, Value::SecretValue(_)),
+                SyntaxType::AsymmetricAlg |
                 SyntaxType::UuidN | SyntaxType::Message => false,
             };
         if r {
