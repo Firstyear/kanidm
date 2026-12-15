@@ -275,8 +275,15 @@ async fn run_sync(
 
     let verify_ca = sync_config.ldap_verify_ca.unwrap_or(true);
 
+    let provider: Arc<_> = rustls::crypto::aws_lc_rs::default_provider().into();
+
     let ldap_client_builder = if let Some(ldap_ca) = sync_config.ldap_ca.as_ref() {
-        let client_config = rustls::ClientConfig::builder();
+        let client_config = rustls::ClientConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .map_err(|err| {
+                error!(?err, "Invalid ca certificate");
+                SyncError::TlsInvalidOptions
+            })?;
 
         let ldap_ca_der =
             rustls::pki_types::CertificateDer::from_pem_file(ldap_ca).map_err(|err| {
