@@ -546,9 +546,9 @@ WebFinger document for that client instead.
 ## Disabling the consent prompt in enterprise environments
 
 By default Kanidm will present the user with a consent prompt when they first authorize an app or when the requested
-scopes change - this is a requried part of the OIDC spec ([Section 3.1.2.4][oidc-consent]).
+scopes change - this is a required part of the OIDC spec ([Section 3.1.2.4][oidc-consent]).
 
-In some cases, such as an enterprise deployment, this consent can be gathered by other means (eg. employee contract) and
+In some cases, such as an enterprise deployment, this consent can be gathered by other means (e.g. employee contract) and
 the interactive prompt is not necessary. To disable it:
 
 ```bash
