@@ -2828,7 +2828,7 @@ impl IdmServerCredUpdateTransaction<'_> {
         })?;
         trace!(?session);
 
-        if !matches!(session.unixcred_state, CredentialState::Modifiable) {
+        if !matches!(session.sshkeys_state, CredentialState::Modifiable) {
             error!("Session does not have permission to modify unix credential");
             return Err(OperationError::AccessDenied);
         };
