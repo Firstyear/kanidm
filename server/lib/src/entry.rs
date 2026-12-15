@@ -2736,6 +2736,14 @@ impl<VALID, STATE> Entry<VALID, STATE> {
             .and_then(|vs| vs.to_credentialtype_single())
     }
 
+    pub fn get_ava_single_asymmetric_alg<A: AsRef<Attribute>>(
+        &self,
+        attr: A,
+    ) -> Option<AsymmetricAlg> {
+        self.get_ava_set(attr)
+            .and_then(|vs| vs.to_asymmetric_alg_single())
+    }
+
     pub fn get_ava_as_oauthscopes<A: AsRef<Attribute>>(
         &self,
         attr: A,

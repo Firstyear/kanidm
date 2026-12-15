@@ -948,30 +948,48 @@ impl Oauth2ResourceServersWriteTransaction<'_> {
                     BTreeMap::default()
                 };
 
-                let sign_alg = if ent
-                    .get_ava_single_bool(Attribute::OAuth2JwtLegacyCryptoEnable)
-                    .unwrap_or(false)
-                {
-                    // Add the relevant KID's to the lookup map.
-                    kid_map.extend(
-                        key_object
-                            .jws_rs256_kid()
-                            .into_iter()
-                            .map(|kid| (kid.clone(), client_id.clone())),
-                    );
-
-                    SignatureAlgo::Rs256
+                let sign_alg = if domain_level >= DOMAIN_LEVEL_1_13 {
+                    ent.get_ava_single_asymmetric_alg(Attribute::OAuth2IdTokenAlgorithm)
+                        .unwrap_or_default()
                 } else {
-                    // Add the relevant KID's to the lookup map.
-                    kid_map.extend(
-                        key_object
-                            .jws_es256_kid()
-                            .into_iter()
-                            .map(|kid| (kid.clone(), client_id.clone())),
-                    );
-
-                    SignatureAlgo::Es256
+                    if ent
+                        .get_ava_single_bool(Attribute::OAuth2JwtLegacyCryptoEnable)
+                        .unwrap_or(false)
+                    {
+                        AsymmetricAlg::RS256
+                    } else {
+                        AsymmetricAlg::ES256
+                    }
                 };
+
+                let sign_alg = match sign_alg {
+                    AsymmetricAlg::RS256 => SignatureAlgo::Rs256,
+                    AsymmetricAlg::ES256 => SignatureAlgo::Es256,
+                    alg => {
+                        error!(%alg, "Unsupported id_token signing algorithm was requested.");
+                        return Err(OperationError::InvalidEntryState);
+                    }
+                };
+
+                // Add the relevant KID's to the lookup map.
+                match sign_alg {
+                    SignatureAlgo::Rs256 => {
+                        kid_map.extend(
+                            key_object
+                                .jws_rs256_kid()
+                                .into_iter()
+                                .map(|kid| (kid.clone(), client_id.clone())),
+                        );
+                    }
+                    SignatureAlgo::Es256 => {
+                        kid_map.extend(
+                            key_object
+                                .jws_es256_kid()
+                                .into_iter()
+                                .map(|kid| (kid.clone(), client_id.clone())),
+                        );
+                    }
+                }
 
                 // We also need the encryption keyids
                 if domain_level >= DOMAIN_LEVEL_1_12 {
@@ -3938,6 +3956,8 @@ mod tests {
     use time::OffsetDateTime;
     use uri::{OAUTH2_TOKEN_INTROSPECT_ENDPOINT, OAUTH2_TOKEN_REVOKE_ENDPOINT};
 
+    type JwsDefaultVerifier = JwsEs256Verifier;
+
     const TEST_CURRENT_TIME: u64 = 6000;
     const UAT_EXPIRE: u64 = 5;
     const TOKEN_EXPIRE: u64 = 900;
@@ -3984,7 +4004,6 @@ mod tests {
         idms: &IdmServer,
         ct: Duration,
         enable_pkce: bool,
-        enable_legacy_crypto: bool,
         prefer_short_username: bool,
     ) -> (String, UserAuthToken, Identity, Uuid) {
         let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
@@ -4064,10 +4083,6 @@ mod tests {
             (
                 Attribute::OAuth2AllowInsecureClientDisablePkce,
                 Value::new_bool(!enable_pkce)
-            ),
-            (
-                Attribute::OAuth2JwtLegacyCryptoEnable,
-                Value::new_bool(enable_legacy_crypto)
             ),
             (
                 Attribute::OAuth2PreferShortUsername,
@@ -4351,7 +4366,7 @@ mod tests {
         let public_jwk = jwkset.keys.pop().expect("no such jwk");
 
         let jws_validator =
-            JwsEs256Verifier::try_from(&public_jwk).expect("failed to build validator");
+            JwsDefaultVerifier::try_from(&public_jwk).expect("failed to build validator");
 
         let oidc_unverified = OidcUnverified::from_str(id_token).expect("Failed to parse id_token");
 
@@ -4406,7 +4421,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
 
@@ -4534,7 +4549,7 @@ mod tests {
         // Test invalid OAuth2 authorisation states/requests.
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let (_anon_uat, anon_ident) = setup_idm_admin(idms, ct).await;
         let (_idm_admin_uat, idm_admin_ident) = setup_idm_admin(idms, ct).await;
@@ -4846,7 +4861,7 @@ mod tests {
         // Test invalid OAuth2 authorisation states/requests.
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
 
@@ -4937,7 +4952,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, mut uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         // ⚠️  We set the uat expiry time to 5 seconds from TEST_CURRENT_TIME. This
         // allows all our other tests to pass, but it means when we specifically put the
@@ -5104,7 +5119,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
 
@@ -5262,7 +5277,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
         let client_authz = ClientAuthInfo::encode_basic("test_resource_server", secret.as_str());
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
@@ -5360,7 +5375,7 @@ mod tests {
         // First, setup to get a token.
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
         let client_authz = ClientAuthInfo::encode_basic("test_resource_server", secret.as_str());
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
@@ -5514,7 +5529,7 @@ mod tests {
         // First, setup to get a token.
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
         let client_authz = ClientAuthInfo::encode_basic("test_resource_server", secret.as_str());
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
@@ -5618,7 +5633,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let ident2 = {
             let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
@@ -5697,7 +5712,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, _ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
 
@@ -5825,7 +5840,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, _ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
 
@@ -6016,7 +6031,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
         let client_authz = ClientAuthInfo::encode_basic("test_resource_server", secret.as_str());
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
@@ -6081,7 +6096,7 @@ mod tests {
         let public_jwk = jwkset.keys.pop().expect("no such jwk");
 
         let jws_validator =
-            JwsEs256Verifier::try_from(&public_jwk).expect("failed to build validator");
+            JwsDefaultVerifier::try_from(&public_jwk).expect("failed to build validator");
 
         let oidc_unverified =
             OidcUnverified::from_str(&id_token).expect("Failed to parse id_token");
@@ -6222,7 +6237,7 @@ mod tests {
         // but change the preferred_username setting on the RS
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, true).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, true).await;
         let client_authz = ClientAuthInfo::encode_basic("test_resource_server", secret.as_str());
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
@@ -6274,7 +6289,7 @@ mod tests {
         let public_jwk = jwkset.keys.pop().expect("no such jwk");
 
         let jws_validator =
-            JwsEs256Verifier::try_from(&public_jwk).expect("failed to build validator");
+            JwsDefaultVerifier::try_from(&public_jwk).expect("failed to build validator");
 
         let oidc_unverified =
             OidcUnverified::from_str(&id_token).expect("Failed to parse id_token");
@@ -6313,7 +6328,7 @@ mod tests {
         // but change the preferred_username setting on the RS
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, true).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, true).await;
 
         let client_authz = ClientAuthInfo::encode_basic("test_resource_server", secret.as_str());
 
@@ -6367,7 +6382,7 @@ mod tests {
         // but change the preferred_username setting on the RS
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, oauth2_client_uuid) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, true).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, true).await;
 
         // Modify the oauth2 client to have different scope maps.
         let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
@@ -6445,7 +6460,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, client_uuid) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, true).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, true).await;
 
         // Extra setup for our test - add the correct claim and give an ssh publickey
         // to our testperson
@@ -6532,7 +6547,7 @@ mod tests {
         let public_jwk = jwkset.keys.pop().expect("no such jwk");
 
         let jws_validator =
-            JwsEs256Verifier::try_from(&public_jwk).expect("failed to build validator");
+            JwsDefaultVerifier::try_from(&public_jwk).expect("failed to build validator");
 
         let oidc_unverified =
             OidcUnverified::from_str(&id_token).expect("Failed to parse id_token");
@@ -6577,7 +6592,7 @@ mod tests {
     async fn test_idm_oauth2_insecure_pkce(idms: &IdmServer, _idms_delayed: &mut IdmServerDelayed) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, false, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, false, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
 
@@ -6621,7 +6636,7 @@ mod tests {
     async fn test_idm_oauth2_webfinger(idms: &IdmServer, _idms_delayed: &mut IdmServerDelayed) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, _ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, true).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, true).await;
         let mut idms_prox_read = idms.proxy_read().await.unwrap();
 
         let user = "testperson1@example.com";
@@ -6646,13 +6661,28 @@ mod tests {
     }
 
     #[idm_test]
-    async fn test_idm_oauth2_openid_legacy_crypto(
+    async fn test_idm_oauth2_openid_rs256_crypto(
         idms: &IdmServer,
         _idms_delayed: &mut IdmServerDelayed,
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
-        let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, false, true, false).await;
+        let (secret, _uat, ident, rs_uuid) =
+            setup_oauth2_resource_server_basic(idms, ct, false, false).await;
+
+        let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
+
+        let modlist = ModifyList::new_set(
+            Attribute::OAuth2IdTokenAlgorithm,
+            ValueSetAsymmetricAlg::new(AsymmetricAlg::RS256),
+        );
+
+        idms_prox_write
+            .qs_write
+            .internal_modify_uuid(rs_uuid, &modlist)
+            .expect("Failed to modify user");
+
+        idms_prox_write.commit().expect("failed to commit");
+
         let idms_prox_read = idms.proxy_read().await.unwrap();
         // The public key url should offer an rs key
         // discovery should offer RS256
@@ -6753,7 +6783,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
 
@@ -6953,7 +6983,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, uat, ident, o2rs_uuid) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         // Assert there are no consent maps yet.
         assert!(ident.get_oauth2_consent_scopes(o2rs_uuid).is_none());
@@ -7042,7 +7072,7 @@ mod tests {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         // Enable pkce is set to FALSE
         let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, false, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, false, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
 
@@ -7123,7 +7153,7 @@ mod tests {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         // Enable pkce is set to FALSE
         let (secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, false, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, false, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
 
@@ -7212,7 +7242,7 @@ mod tests {
     ) -> (AccessTokenResponse, ClientAuthInfo, Uuid) {
         // First, setup to get a token.
         let (secret, _uat, ident, oauth2_rs_uuid) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
         let client_authz = ClientAuthInfo::encode_basic("test_resource_server", secret.as_str());
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
@@ -7856,7 +7886,7 @@ mod tests {
     async fn test_idm_oauth2_custom_claims(idms: &IdmServer, _idms_delayed: &mut IdmServerDelayed) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, ident, oauth2_rs_uuid) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         // Setup custom claim maps here.
         let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
@@ -8006,7 +8036,7 @@ mod tests {
         let public_jwk = jwkset.keys.pop().expect("no such jwk");
 
         let jws_validator =
-            JwsEs256Verifier::try_from(&public_jwk).expect("failed to build validator");
+            JwsDefaultVerifier::try_from(&public_jwk).expect("failed to build validator");
 
         let oidc_unverified =
             OidcUnverified::from_str(&id_token).expect("Failed to parse id_token");
@@ -8233,7 +8263,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, _ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
 
@@ -8362,7 +8392,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, _ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         // scope: Some(btreeset!["invalid_scope".to_string()]),
         let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
@@ -8451,7 +8481,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (secret, _uat, _ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
 
@@ -8643,7 +8673,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
 
@@ -8691,7 +8721,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, ident, o2rs_uuid) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let mut idms_prox_write = idms.proxy_write(ct).await.unwrap();
         idms_prox_write
@@ -8795,7 +8825,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
         let pkce_secret = PkceS256Secret::default();
@@ -8839,7 +8869,7 @@ mod tests {
 
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
         let pkce_secret = PkceS256Secret::default();
@@ -8875,7 +8905,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, _ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
         let pkce_secret = PkceS256Secret::default();
@@ -8911,7 +8941,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
         let pkce_secret = PkceS256Secret::default();
@@ -8947,7 +8977,7 @@ mod tests {
     ) {
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         // First, grant consent via the normal flow.
         let ident = grant_consent_for_identity(idms, &ident, &uat, ct).await;
@@ -8984,7 +9014,7 @@ mod tests {
 
         let ct = Duration::from_secs(TEST_CURRENT_TIME);
         let (_secret, _uat, ident, _) =
-            setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+            setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
         let idms_prox_read = idms.proxy_read().await.unwrap();
         let pkce_secret = PkceS256Secret::default();
@@ -9058,7 +9088,7 @@ mod tests {
     // ) {
     //     let ct = Duration::from_secs(TEST_CURRENT_TIME);
     //     let (_secret, uat, ident, _) =
-    //         setup_oauth2_resource_server_basic(idms, ct, true, false, false).await;
+    //         setup_oauth2_resource_server_basic(idms, ct, true, false).await;
 
     //     // First, grant consent via the normal flow.
     //     let ident = grant_consent_for_identity(idms, &ident, &uat, ct).await;
