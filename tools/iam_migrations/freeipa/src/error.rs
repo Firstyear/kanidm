@@ -9,4 +9,5 @@ pub enum SyncError {
     Preprocess,
     TlsInvalidCertificate,
     TlsInvalidCaStore,
+    TlsInvalidOptions,
 }
