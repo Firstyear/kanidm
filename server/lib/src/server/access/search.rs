@@ -246,10 +246,11 @@ fn search_oauth2_filter_entry(
                     attr: btreeset!(
                         Attribute::Class,
                         Attribute::DisplayName,
-                        Attribute::Uuid,
+                        Attribute::Image,
                         Attribute::Name,
+                        Attribute::Tag,
                         Attribute::OAuth2RsOriginLanding,
-                        Attribute::Image
+                        Attribute::Uuid
                     ),
                 };
             }

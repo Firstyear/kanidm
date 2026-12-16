@@ -50,6 +50,11 @@ impl IdmServerProxyReadTransaction<'_> {
                     .get_ava_single_iname(Attribute::Name)
                     .map(str::to_string)?;
 
+                let tags = entry
+                    .get_ava_as_iutf8(Attribute::Tag)
+                    .cloned()
+                    .unwrap_or_default();
+
                 let has_image = entry.get_ava_single_image(Attribute::Image).is_some();
 
                 Some(AppLink::Oauth2 {
@@ -57,6 +62,7 @@ impl IdmServerProxyReadTransaction<'_> {
                     display_name,
                     redirect_url,
                     has_image,
+                    tags,
                 })
             })
             .collect::<Vec<_>>();
@@ -77,6 +83,7 @@ impl IdmServerProxyReadTransaction<'_> {
 mod tests {
     use crate::prelude::*;
     use kanidm_proto::internal::AppLink;
+    use std::collections::BTreeSet;
 
     #[idm_test]
     async fn test_idm_applinks_list(idms: &IdmServer, _idms_delayed: &mut IdmServerDelayed) {
@@ -87,40 +94,42 @@ mod tests {
         let usr_uuid = Uuid::new_v4();
         let grp_uuid = Uuid::new_v4();
 
-        let e_rs: Entry<EntryInit, EntryNew> = entry_init!(
-            (Attribute::Class, EntryClass::Object.to_value()),
-            (Attribute::Class, EntryClass::Account.to_value()),
+        let oauth2_client_uuid = Uuid::new_v4();
+        let e_rs = EntryInitNew::from_iter([
             (
                 Attribute::Class,
-                EntryClass::OAuth2ResourceServer.to_value()
+                ValueSetIutf8N::from_iter([
+                    EntryClass::Object.into(),
+                    EntryClass::Account.into(),
+                    EntryClass::OAuth2ResourceServer.into(),
+                    EntryClass::OAuth2ResourceServerBasic.into(),
+                ])
+                .unwrap() as _,
             ),
-            (
-                Attribute::Class,
-                EntryClass::OAuth2ResourceServerBasic.to_value()
-            ),
-            (Attribute::Name, Value::new_iname("test_resource_server")),
+            (Attribute::Name, ValueSetIname::new("test_resource_server")),
             (
                 Attribute::DisplayName,
-                Value::new_utf8s("test_resource_server")
+                vs_utf8!("test_resource_server".to_string()),
             ),
+            (Attribute::Uuid, vs_uuid!(oauth2_client_uuid)),
             (
                 Attribute::OAuth2RsOrigin,
-                Value::new_urln_s("https://demo.example.com").unwrap()
+                ValueSetUrlN::new(Url::parse("https://demo.example.com").unwrap()) as ValueSet,
             ),
             (
                 Attribute::OAuth2RsOriginLanding,
-                Value::new_url_s("https://demo.example.com/landing").unwrap()
+                ValueSetUrl::new(Url::parse("https://demo.example.com/landing").unwrap())
+                    as ValueSet,
             ),
-            // System admins
             (
                 Attribute::OAuth2RsScopeMap,
-                Value::new_oauthscopemap(
+                ValueSetOauthScopeMap::new(
                     grp_uuid,
-                    btreeset![kanidm_proto::constants::OAUTH2_SCOPE_READ.to_string()]
-                )
-                .expect("invalid oauthscope")
-            )
-        );
+                    btreeset![kanidm_proto::constants::OAUTH2_SCOPE_READ.to_string()],
+                ) as ValueSet,
+            ),
+            (Attribute::Tag, ValueSetIutf8N::new("tag")),
+        ]);
 
         let e_usr = entry_init!(
             (Attribute::Class, EntryClass::Object.to_value()),
@@ -182,12 +191,15 @@ mod tests {
 
         let app = apps.first().expect("No apps return!");
 
+        let tags_expected = BTreeSet::from_iter(["tag".to_string()]);
+
         assert!(match app {
             AppLink::Oauth2 {
                 name,
                 display_name,
                 redirect_url,
                 has_image,
+                tags,
             } => {
                 name == "test_resource_server"
                     && display_name == "test_resource_server"
@@ -195,6 +207,7 @@ mod tests {
                         == &Url::parse("https://demo.example.com/landing")
                             .expect("Failed to parse URL")
                     && !has_image
+                    && *tags == tags_expected
             } // _ => false,
         })
     }

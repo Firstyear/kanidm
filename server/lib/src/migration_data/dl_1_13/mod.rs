@@ -132,6 +132,7 @@ pub fn phase_1_schema_attrs() -> Vec<SchemaAttribute> {
         // DL_1_13
         SCHEMA_ATTR_OAUTH2_RFC9068_TOKENS.clone(),
         SCHEMA_ATTR_OAUTH2_ID_TOKEN_ALGORITHM.clone(),
+        SCHEMA_ATTR_TAG.clone(),
     ]
 }
 

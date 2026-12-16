@@ -411,6 +411,7 @@ pub const UUID_SCHEMA_ATTR_OAUTH2_RFC9068_TOKENS: Uuid =
 
 pub const UUID_SCHEMA_ATTR_OAUTH2_ID_TOKEN_ALGORITHM: Uuid =
     uuid!("00000000-0000-0000-0000-ffff00000233");
+pub const UUID_SCHEMA_ATTR_TAG: Uuid = uuid!("00000000-0000-0000-0000-ffff00000234");
 
 // =====
 // Incorrectly name spaced.

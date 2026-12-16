@@ -240,6 +240,7 @@ pub const ATTR_SYSTEMEXCLUDES: &str = "systemexcludes";
 pub const ATTR_SYSTEMMAY: &str = "systemmay";
 pub const ATTR_SYSTEMMUST: &str = "systemmust";
 pub const ATTR_SYSTEMSUPPLEMENTS: &str = "systemsupplements";
+pub const ATTR_TAG: &str = "tag";
 pub const ATTR_TERM: &str = "term";
 pub const ATTR_UID: &str = "uid";
 pub const ATTR_UIDNUMBER: &str = "uidnumber";

@@ -83,9 +83,9 @@ pub mod prelude {
         valueset::{
             AsymmetricAlg, ValueSet, ValueSetAsymmetricAlg, ValueSetBool, ValueSetCid,
             ValueSetDateTime, ValueSetEmailAddress, ValueSetIname, ValueSetInameN, ValueSetIutf8,
-            ValueSetIutf8N, ValueSetRefer, ValueSetReferN, ValueSetSha256, ValueSetSshKey,
-            ValueSetSyntax, ValueSetT, ValueSetTotpSecret, ValueSetUint32, ValueSetUrl,
-            ValueSetUrlN, ValueSetUtf8, ValueSetUuid, ValueSetUuidN,
+            ValueSetIutf8N, ValueSetOauthScopeMap, ValueSetRefer, ValueSetReferN, ValueSetSha256,
+            ValueSetSshKey, ValueSetSyntax, ValueSetT, ValueSetTotpSecret, ValueSetUint32,
+            ValueSetUrl, ValueSetUrlN, ValueSetUtf8, ValueSetUuid, ValueSetUuidN,
         },
     };
     pub use crate::{

@@ -1053,7 +1053,12 @@ pub enum Oauth2Opt {
         claim_name: String,
         group: String,
     },
-
+    #[clap(name = "set-tags")]
+    /// Set metadata tags for this OAuth2 service that can be searched by users
+    SetTags {
+        name: String,
+        tags: Vec<String>
+    },
     #[clap(name = "reset-basic-secret")]
     /// Reset the client basic secret. You will need to update your client after
     /// executing this.

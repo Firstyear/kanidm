@@ -7,6 +7,7 @@ use crate::constants::{
 };
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::{fmt, str::FromStr};
 use url::Url;
 use utoipa::ToSchema;
@@ -38,6 +39,7 @@ pub enum AppLink {
         redirect_url: Url,
         // Whether this oauth2 resource has an image.
         has_image: bool,
+        tags: BTreeSet<String>,
     },
 }
 

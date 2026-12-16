@@ -8,7 +8,7 @@
 		<div class="col-md-3">
 			<div class="card text-center">
 				(% match app %)
-				(% when AppLink::Oauth2 with { name, display_name, redirect_url, has_image }
+				(% when AppLink::Oauth2 with { name, display_name, redirect_url, has_image, tags: _ }
 				%)
 				<a href="(( redirect_url ))" target="_blank" rel="noopener" class="link-emphasis stretched-link mt-2">
 					(% if has_image %)
