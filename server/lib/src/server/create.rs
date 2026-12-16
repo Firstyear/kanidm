@@ -276,6 +276,10 @@ mod tests {
             Attribute::MemberOf,
             Value::ReferN(UUID_IDM_PEOPLE_SELF_NAME_WRITE),
         );
+        e.add_ava(
+            Attribute::MemberOf,
+            Value::ReferN(UUID_IDM_PEOPLE_SELF_DISPLAY_NAME_WRITE),
+        );
         // we also add the name_history ava!
         e.add_ava(
             Attribute::NameHistory,

@@ -1035,11 +1035,35 @@ pub static IDM_ACP_SELF_NAME_WRITE_DL7: LazyLock<BuiltinAcp> = LazyLock::new(|| 
         ])),
         modify_removed_attrs: vec![
             Attribute::Name,
+        ],
+        modify_present_attrs: vec![
+            Attribute::Name,
+        ],
+        ..Default::default()
+}
+});
+
+pub static IDM_ACP_SELF_DISPLAY_NAME_WRITE: LazyLock<BuiltinAcp> = LazyLock::new(|| {
+    BuiltinAcp{
+        name: "idm_acp_self_display_name_write",
+        uuid: UUID_IDM_ACP_SELF_DISPLAY_NAME_WRITE,
+        classes: vec![
+            EntryClass::Object,
+            EntryClass::AccessControlProfile,
+            EntryClass::AccessControlModify,
+            ],
+        description: "Builtin IDM Control for self write of name - required for people to update their own identities in line with best practices.",
+        receiver: BuiltinAcpReceiver::Group ( vec![UUID_IDM_PEOPLE_SELF_DISPLAY_NAME_WRITE] ),
+        target: BuiltinAcpTarget::Filter(ProtoFilter::And(vec![
+            ProtoFilter::SelfUuid,
+            match_class_filter!(EntryClass::Person).clone(),
+            FILTER_ANDNOT_TOMBSTONE_OR_RECYCLED.clone(),
+        ])),
+        modify_removed_attrs: vec![
             Attribute::DisplayName,
             Attribute::LegalName,
         ],
         modify_present_attrs: vec![
-            Attribute::Name,
             Attribute::DisplayName,
             Attribute::LegalName,
         ],

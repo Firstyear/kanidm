@@ -194,8 +194,7 @@ pub static BUILTIN_GROUP_PEOPLE_PII_READ: LazyLock<BuiltinGroup> = LazyLock::new
 pub static BUILTIN_GROUP_PEOPLE_SELF_NAME_WRITE_DL7: LazyLock<BuiltinGroup> =
     LazyLock::new(|| BuiltinGroup {
         name: "idm_people_self_name_write",
-        description:
-            "Builtin IDM Group denoting users that can write to their own name attributes.",
+        description: "Builtin IDM Group denoting users that can write to their own name attribute.",
         uuid: UUID_IDM_PEOPLE_SELF_NAME_WRITE,
         entry_managed_by: Some(UUID_IDM_ADMINS),
         members: vec![],
@@ -203,6 +202,23 @@ pub static BUILTIN_GROUP_PEOPLE_SELF_NAME_WRITE_DL7: LazyLock<BuiltinGroup> =
         member_create_once: vec![UUID_IDM_ALL_PERSONS],
         ..Default::default()
     });
+
+/// Builtin IDM Group for granting people the ability to write to their own name attributes.
+pub static BUILTIN_GROUP_PEOPLE_SELF_DISPLAY_NAME_WRITE: LazyLock<BuiltinGroup> = LazyLock::new(
+    || {
+        BuiltinGroup {
+        name: "idm_people_self_display_name_write",
+        description:
+            "Builtin IDM Group denoting users that can write to their own display name and legal name attributes.",
+        uuid: UUID_IDM_PEOPLE_SELF_DISPLAY_NAME_WRITE,
+        entry_managed_by: Some(UUID_IDM_ADMINS),
+        members: vec![],
+        // We only create this once, on migration we don't want to re-add this.
+        member_create_once: vec![UUID_IDM_PEOPLE_SELF_NAME_WRITE],
+        ..Default::default()
+    }
+    },
+);
 
 pub static BUILTIN_GROUP_SERVICE_ACCOUNT_ADMINS: LazyLock<BuiltinGroup> =
     LazyLock::new(|| BuiltinGroup {

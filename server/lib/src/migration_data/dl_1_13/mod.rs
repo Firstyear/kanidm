@@ -240,6 +240,9 @@ pub fn phase_6_builtin_non_admin_entries() -> Result<Vec<EntryInitNew>, Operatio
         BUILTIN_GROUP_PEOPLE_SELF_NAME_WRITE_DL7
             .clone()
             .try_into()?,
+        BUILTIN_GROUP_PEOPLE_SELF_DISPLAY_NAME_WRITE
+            .clone()
+            .try_into()?,
         IDM_PEOPLE_SELF_MAIL_WRITE_DL7.clone().try_into()?,
         BUILTIN_GROUP_CLIENT_CERTIFICATE_ADMINS_DL7
             .clone()
@@ -327,6 +330,8 @@ pub fn phase_7_builtin_access_control_profiles() -> Vec<EntryInitNew> {
         IDM_ACP_OAUTH2_MANAGE_BASIC.clone().into(),
         // DL_1_12
         IDM_ACP_FEATURE_MANAGE.clone().into(),
+        // DL_1_13
+        IDM_ACP_SELF_DISPLAY_NAME_WRITE.clone().into(),
     ]
 }
 
