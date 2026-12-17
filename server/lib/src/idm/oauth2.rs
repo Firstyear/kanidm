@@ -1543,8 +1543,6 @@ impl IdmServerProxyWriteTransaction<'_> {
 
         // Everything is DONE! Now submit that it's all happy and the user consented correctly.
         // this will let them bypass consent steps in the future.
-        // Submit that we consented to the delayed action queue
-
         let modlist = ModifyList::new_list(vec![
             Modify::Removed(
                 Attribute::OAuth2ConsentScopeMap,

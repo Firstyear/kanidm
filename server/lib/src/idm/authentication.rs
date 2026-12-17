@@ -15,6 +15,7 @@ use kanidm_proto::{
         AuthStep as ProtoAuthStep,
     },
 };
+use kanidmd_lib_bindings::session::AuthenticatedSessionMetadata;
 use std::fmt;
 use webauthn_rs::prelude::PublicKeyCredential;
 
@@ -174,10 +175,13 @@ pub enum ReauthRequest {
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) enum PreValidatedTokenStatus {
+pub(crate) enum PreValidationStatus {
     #[default]
     None,
-    Valid(Box<UserAuthToken>),
+    Valid {
+        uat: Box<UserAuthToken>,
+        session_info: Box<AuthenticatedSessionMetadata>,
+    },
     NotAuthenticated,
     SessionExpired,
 }
@@ -189,7 +193,7 @@ pub struct ClientAuthInfo {
     pub(crate) bearer_token_jws: Option<JwsCompact>,
     pub(crate) bearer_token_jwe: Option<JweCompact>,
     pub(crate) basic_authz: Option<String>,
-    pub(crate) pre_validated_token: PreValidatedTokenStatus,
+    pub(crate) pre_validated_token: PreValidationStatus,
 }
 
 impl ClientAuthInfo {
@@ -218,16 +222,18 @@ impl ClientAuthInfo {
         self.bearer_token_jwe.as_ref()
     }
 
-    pub fn pre_validated_uat(&self) -> Result<&UserAuthToken, OperationError> {
+    pub fn pre_validated_session_metadata(
+        &self,
+    ) -> Result<&AuthenticatedSessionMetadata, OperationError> {
         match &self.pre_validated_token {
-            PreValidatedTokenStatus::Valid(uat) => Ok(uat),
-            PreValidatedTokenStatus::None => Err(OperationError::AU0008ClientAuthInfoPrevalidation),
-            PreValidatedTokenStatus::NotAuthenticated => Err(OperationError::NotAuthenticated),
-            PreValidatedTokenStatus::SessionExpired => Err(OperationError::SessionExpired),
+            PreValidationStatus::Valid { session_info, .. } => Ok(session_info),
+            PreValidationStatus::None => Err(OperationError::AU0009ClientAuthInfoPrevalidation),
+            PreValidationStatus::NotAuthenticated => Err(OperationError::NotAuthenticated),
+            PreValidationStatus::SessionExpired => Err(OperationError::SessionExpired),
         }
     }
 
-    pub(crate) fn set_pre_validated_uat(&mut self, status: PreValidatedTokenStatus) {
+    pub(crate) fn set_pre_validated_uat(&mut self, status: PreValidationStatus) {
         self.pre_validated_token = status
     }
 }

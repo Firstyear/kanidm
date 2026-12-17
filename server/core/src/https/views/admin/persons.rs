@@ -17,7 +17,7 @@ use axum::{
 use axum_htmx::{HxPushUrl, HxRequest};
 use kanidm_proto::{
     attribute::Attribute,
-    internal::{OperationError, SchemaError, UserAuthToken},
+    internal::{OperationError, SchemaError},
     scim_v1::{
         client::ScimEntryPostGeneric,
         server::{ScimEffectiveAccess, ScimEntryKanidm, ScimListResponse, ScimPerson},
@@ -84,8 +84,8 @@ pub(crate) async fn view_person_view_get(
         person: person.clone(),
         scim_effective_access,
     };
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
     let push_url = HxPushUrl(format!("/ui/admin/person/{uuid}/view"));
     Ok(if is_htmx {
@@ -95,7 +95,7 @@ pub(crate) async fn view_person_view_get(
             push_url,
             PersonView {
                 partial: person_partial,
-                navbar_ctx: NavbarCtx::new(domain_info, &uat.ui_hints),
+                navbar_ctx: NavbarCtx::new(domain_info, &session_md.ui_hints),
                 title: format!("Person - {}", person.spn),
             },
         )
@@ -260,8 +260,8 @@ pub(crate) async fn view_persons_get(
 ) -> axum::response::Result<Response> {
     let persons = get_persons_info(state, &kopid, client_auth_info.clone()).await?;
     let persons_partial = PersonsPartialView { persons };
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
     let push_url = HxPushUrl("/ui/admin/persons".to_string());
     Ok(if is_htmx {
@@ -270,7 +270,7 @@ pub(crate) async fn view_persons_get(
         (
             push_url,
             PersonsView {
-                navbar_ctx: NavbarCtx::new(domain_info, &uat.ui_hints),
+                navbar_ctx: NavbarCtx::new(domain_info, &session_md.ui_hints),
                 partial: persons_partial,
                 title: "Persons".to_string(),
             },

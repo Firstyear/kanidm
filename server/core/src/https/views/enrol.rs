@@ -8,7 +8,7 @@ use crate::https::{
         constants::ProfileMenuItems,
         errors::HtmxError,
         login::ReauthPurpose,
-        reauth::{render_readonly, render_reauth, uat_privilege_decision, PrivilegeDecision},
+        reauth::{render_readonly, render_reauth},
     },
     ServerState,
 };
@@ -20,7 +20,7 @@ use axum::{
     Extension,
 };
 use axum_extra::extract::CookieJar;
-use kanidm_proto::internal::UserAuthToken;
+use kanidmd_lib_bindings::session::PrivilegeDecision;
 use qrcode::{render::svg, QrCode};
 use std::time::Duration;
 use url::Url;
@@ -48,11 +48,11 @@ pub(crate) async fn view_enrol_get(
     DomainInfo(domain_info): DomainInfo,
     jar: CookieJar,
 ) -> axum::response::Result<Response> {
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
-    match uat_privilege_decision(uat) {
+    match session_md.privilege_decision() {
         PrivilegeDecision::Proceed => {}
         PrivilegeDecision::ReauthRequired => {
             return render_reauth(
@@ -66,10 +66,12 @@ pub(crate) async fn view_enrol_get(
             )
             .await
         }
-        PrivilegeDecision::ReadOnly => return render_readonly(domain_info, uat, kopid).await,
+        PrivilegeDecision::ReadOnly => {
+            return render_readonly(domain_info, session_md, kopid).await
+        }
     };
 
-    let spn = uat.spn.clone();
+    let spn = session_md.spn.clone();
 
     let cu_intent = state
         .qe_w_ref
@@ -97,7 +99,7 @@ pub(crate) async fn view_enrol_get(
     };
 
     Ok(ProfileView {
-        navbar_ctx: NavbarCtx::new(domain_info, &uat.ui_hints),
+        navbar_ctx: NavbarCtx::new(domain_info, &session_md.ui_hints),
 
         profile_partial: EnrolDeviceView {
             menu_active_item: ProfileMenuItems::EnrolDevice,

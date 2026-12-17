@@ -4133,6 +4133,7 @@ dependencies = [
  "kanidm_proto",
  "kanidm_utils_users",
  "kanidmd_lib",
+ "kanidmd_lib_bindings",
  "ldap3_proto",
  "libc",
  "opentelemetry",
@@ -4188,6 +4189,7 @@ dependencies = [
  "kanidm_build_profiles",
  "kanidm_lib_crypto",
  "kanidm_proto",
+ "kanidmd_lib_bindings",
  "kanidmd_lib_macros",
  "ldap3_proto",
  "lodepng",
@@ -4218,6 +4220,14 @@ dependencies = [
  "webauthn-rs-core",
  "whoami",
  "zxcvbn",
+]
+
+[[package]]
+name = "kanidmd_lib_bindings"
+version = "1.13.0-dev"
+dependencies = [
+ "kanidm_proto",
+ "uuid",
 ]
 
 [[package]]

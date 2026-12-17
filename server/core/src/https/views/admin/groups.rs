@@ -4,10 +4,7 @@ use crate::https::{
     errors::WebError,
     extractors::{DomainInfo, VerifiedClientInformation},
     middleware::KOpId,
-    views::{
-        errors::HtmxError, navbar::NavbarCtx, reauth::uat_privileges_active, ErrorToastPartial,
-        Urls,
-    },
+    views::{errors::HtmxError, navbar::NavbarCtx, ErrorToastPartial, Urls},
     ServerState,
 };
 use askama::Template;
@@ -22,7 +19,7 @@ use axum_htmx::{HxPushUrl, HxRequest};
 use futures_util::TryFutureExt;
 use kanidm_proto::{
     attribute::Attribute,
-    internal::{OperationError, SchemaError, UserAuthToken},
+    internal::{OperationError, SchemaError},
     scim_v1::{
         client::{ScimEntryPostGeneric, ScimEntryPutKanidm},
         server::{
@@ -107,11 +104,11 @@ pub(crate) async fn view_group_view_get(
     let (group, scim_effective_access) =
         get_group_info(uuid, state.clone(), &kopid, client_auth_info.clone()).await?;
 
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
-    let can_rw = uat_privileges_active(uat);
+    let can_rw = session_md.privileges_active();
     let can_modify_any_attr = scim_effective_access
         .modify_present
         .check_any(&std::collections::BTreeSet::from(GROUP_ATTRIBUTES));
@@ -132,7 +129,7 @@ pub(crate) async fn view_group_view_get(
             push_url,
             GroupView {
                 partial: group_partial,
-                navbar_ctx: NavbarCtx::new(domain_info, &uat.ui_hints),
+                navbar_ctx: NavbarCtx::new(domain_info, &session_md.ui_hints),
                 title: format!("Group - {}", group.name),
             },
         )
@@ -149,8 +146,8 @@ pub(crate) async fn view_groups_get(
 ) -> axum::response::Result<Response> {
     let groups = get_groups_info(state, &kopid, client_auth_info.clone()).await?;
     let groups_partial = GroupsPartialView { groups };
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
     let push_url = HxPushUrl("/ui/admin/groups".to_string());
@@ -160,7 +157,7 @@ pub(crate) async fn view_groups_get(
         (
             push_url,
             GroupsView {
-                navbar_ctx: NavbarCtx::new(domain_info, &uat.ui_hints),
+                navbar_ctx: NavbarCtx::new(domain_info, &session_md.ui_hints),
                 partial: groups_partial,
                 title: "Groups".to_string(),
             },

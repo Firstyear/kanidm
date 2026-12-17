@@ -38,6 +38,7 @@ idlset = { workspace = true }
 itertools = { workspace = true }
 kanidm_proto = { workspace = true }
 kanidm_lib_crypto = { workspace = true }
+kanidmd_lib_bindings = { workspace = true }
 ldap3_proto = { workspace = true }
 # libsqlite3-sys = { workspace = true }
 num_enum = { workspace = true }

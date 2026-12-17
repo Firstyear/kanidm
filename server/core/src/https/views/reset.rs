@@ -9,7 +9,7 @@ use crate::https::{
         cookies,
         errors::HtmxError,
         login::ReauthPurpose,
-        reauth::{render_readonly, render_reauth, uat_privilege_decision, PrivilegeDecision},
+        reauth::{render_readonly, render_reauth},
         KanidmHxEventName,
     },
     ServerState,
@@ -33,9 +33,10 @@ use futures_util::TryFutureExt;
 use kanidm_proto::internal::{
     CUCredState, CUExtPortal, CURegState, CURegWarning, CURequest, CUSessionToken, CUStatus,
     CredentialDetail, OperationError, PasskeyDetail, PasswordFeedback, TotpAlgo, UiHint,
-    UserAuthToken, COOKIE_CU_SESSION_TOKEN,
+    COOKIE_CU_SESSION_TOKEN,
 };
 use kanidmd_lib::prelude::ClientAuthInfo;
+use kanidmd_lib_bindings::session::PrivilegeDecision;
 use qrcode::{render::svg, QrCode};
 use serde::{Deserialize, Serialize};
 use serde_with::skip_serializing_none;
@@ -883,11 +884,11 @@ pub(crate) async fn view_self_reset_get(
     DomainInfo(domain_info): DomainInfo,
     mut jar: CookieJar,
 ) -> axum::response::Result<Response> {
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
-    match uat_privilege_decision(uat) {
+    match session_md.privilege_decision() {
         PrivilegeDecision::Proceed => {}
         PrivilegeDecision::ReauthRequired => {
             return render_reauth(
@@ -901,20 +902,22 @@ pub(crate) async fn view_self_reset_get(
             )
             .await
         }
-        PrivilegeDecision::ReadOnly => return render_readonly(domain_info, uat, kopid).await,
+        PrivilegeDecision::ReadOnly => {
+            return render_readonly(domain_info, session_md, kopid).await
+        }
     };
 
     let (cu_session_token, cu_status) = state
         .qe_w_ref
         .handle_idmcredentialupdate(
             client_auth_info.clone(),
-            uat.uuid.to_string(),
+            session_md.uuid.to_string(),
             kopid.eventid,
         )
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))
         .await?;
 
-    let cu_resp = get_cu_response(&uat.ui_hints, domain_info, cu_status, true);
+    let cu_resp = get_cu_response(&session_md.ui_hints, domain_info, cu_status, true);
 
     jar = add_cu_cookie(jar, &state, cu_session_token);
     Ok((jar, cu_resp).into_response())

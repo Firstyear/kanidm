@@ -13,68 +13,12 @@ use askama::Template;
 use askama_web::WebTemplate;
 use axum::response::{IntoResponse, Response};
 use axum_extra::extract::cookie::CookieJar;
-use kanidm_proto::internal::{PrivilegesActive, UserAuthToken};
 use kanidmd_lib::{
     idm::{authentication::ReauthRequest, server::DomainInfoRead},
     prelude::ClientAuthInfo,
 };
+use kanidmd_lib_bindings::session::AuthenticatedSessionMetadata;
 use uuid::Uuid;
-
-const READ_WRITE_REAUTH_WINDOW_SECONDS: i64 = 60;
-
-#[must_use]
-pub(crate) enum PrivilegeDecision {
-    Proceed,
-    ReauthRequired,
-    ReadOnly,
-}
-
-/// Test if the current session *could* have read-write permissions granted. This indicates
-/// the session is either read-write *now* or *could* become read-write after a re-authentication
-/// process.
-pub(crate) fn uat_privileges_possible(uat: &UserAuthToken) -> bool {
-    #[allow(clippy::disallowed_methods)]
-    // Allowed as this timestamp is only used for "fuzzy" checking of remaining time in the users
-    // privilege state.
-    let time =
-        time::OffsetDateTime::now_utc() + time::Duration::seconds(READ_WRITE_REAUTH_WINDOW_SECONDS);
-
-    match uat.purpose_privilege_state(time) {
-        PrivilegesActive::True | PrivilegesActive::ReauthRequired => true,
-        PrivilegesActive::False => false,
-    }
-}
-
-/// Test if the current session has read-write permissions *now*. This does not inform you
-/// if the session *could* become read-write.
-pub(crate) fn uat_privileges_active(uat: &UserAuthToken) -> bool {
-    #[allow(clippy::disallowed_methods)]
-    // Allowed as this timestamp is only used for "fuzzy" checking of remaining time in the users
-    // privilege state.
-    let time =
-        time::OffsetDateTime::now_utc() + time::Duration::seconds(READ_WRITE_REAUTH_WINDOW_SECONDS);
-
-    match uat.purpose_privilege_state(time) {
-        PrivilegesActive::True => true,
-        PrivilegesActive::ReauthRequired | PrivilegesActive::False => false,
-    }
-}
-
-/// Determine the current state of privileges in the session, and if re-authentication would be
-/// required or not.
-pub(crate) fn uat_privilege_decision(uat: &UserAuthToken) -> PrivilegeDecision {
-    #[allow(clippy::disallowed_methods)]
-    // Allowed as this timestamp is only used for "fuzzy" checking of remaining time in the users
-    // privilege state.
-    let time =
-        time::OffsetDateTime::now_utc() + time::Duration::seconds(READ_WRITE_REAUTH_WINDOW_SECONDS);
-
-    match uat.purpose_privilege_state(time) {
-        PrivilegesActive::True => PrivilegeDecision::Proceed,
-        PrivilegesActive::ReauthRequired => PrivilegeDecision::ReauthRequired,
-        PrivilegesActive::False => PrivilegeDecision::ReadOnly,
-    }
-}
 
 pub(crate) async fn render_reauth(
     state: ServerState,
@@ -85,15 +29,15 @@ pub(crate) async fn render_reauth(
     reauth_purpose: ReauthPurpose,
     return_to: Urls,
 ) -> axum::response::Result<Response> {
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
     let display_ctx = LoginDisplayCtx {
         domain_info: domain_info.clone(),
         oauth2: None,
         reauth: Some(Reauth {
-            username: uat.spn.clone(),
+            username: session_md.spn.clone(),
             purpose: reauth_purpose,
         }),
         error: None,
@@ -121,12 +65,12 @@ struct ReauthReadonlyView {
 
 pub(crate) async fn render_readonly(
     domain_info: DomainInfoRead,
-    uat: &UserAuthToken,
+    session_md: &AuthenticatedSessionMetadata,
     kopid: KOpId,
 ) -> axum::response::Result<Response> {
     Ok(ReauthReadonlyView {
         domain_info,
-        spn: uat.spn.clone(),
+        spn: session_md.spn.clone(),
         operation_id: kopid.eventid,
     }
     .into_response())

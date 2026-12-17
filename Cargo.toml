@@ -136,6 +136,7 @@ codegen-units = 256
 [workspace.dependencies]
 kanidmd_core = { path = "./server/core", version = "=1.13.0-dev" }
 kanidmd_lib = { path = "./server/lib", version = "=1.13.0-dev" }
+kanidmd_lib_bindings = { path = "./server/bindings", version = "=1.13.0-dev" }
 kanidmd_lib_macros = { path = "./server/lib-macros", version = "=1.13.0-dev" }
 kanidmd_testkit = { path = "./server/testkit", version = "=1.13.0-dev" }
 kanidm_build_profiles = { path = "./libs/profiles", version = "=1.13.0-dev" }

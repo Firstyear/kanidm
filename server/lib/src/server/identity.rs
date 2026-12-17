@@ -154,11 +154,11 @@ impl std::fmt::Display for Identity {
             IdentType::Internal(u) => write!(f, "Internal ({}) ({})", u, self.scope),
             IdentType::Synch(u) => write!(f, "Synchronise ({}) ({})", u, self.scope),
             IdentType::User(u) => {
-                let nv = u.entry.get_uuid2spn();
+                let display_id = u.entry.get_display_id();
                 write!(
                     f,
                     "User( {}, {} ) ({}, {})",
-                    nv.to_proto_string_clone(),
+                    display_id,
                     u.entry.get_uuid().as_hyphenated(),
                     self.session_id,
                     self.scope

@@ -18,7 +18,7 @@ use axum::{
     Extension,
 };
 use axum_htmx::{HxPushUrl, HxRequest};
-use kanidm_proto::{internal::UserAuthToken, scim_v1::server::ScimEffectiveAccess};
+use kanidm_proto::scim_v1::server::ScimEffectiveAccess;
 
 #[derive(Template, WebTemplate)]
 #[template(path = "admin/admin_oauth2_view_partial.html")]
@@ -49,8 +49,8 @@ pub async fn view_oauth2_get(
 
     let oauth2s = OauthViewPartial { resources };
 
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
     let push_url = HxPushUrl("/ui/admin/oauth2".to_string());
@@ -60,7 +60,7 @@ pub async fn view_oauth2_get(
         (
             push_url,
             OAuthView {
-                navbar_ctx: NavbarCtx::new(domain_info, &uat.ui_hints),
+                navbar_ctx: NavbarCtx::new(domain_info, &session_md.ui_hints),
                 partial: oauth2s,
                 title: "OAuth2".to_string(),
             },

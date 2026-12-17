@@ -27,8 +27,8 @@ use kanidm_proto::{
     internal::{
         ApiToken, AppLink, CUIntentSend, CUIntentToken, CURequest, CUSessionToken, CUStatus,
         CreateRequest, CredentialStatus, DeleteRequest, IdentifyUserRequest, IdentifyUserResponse,
-        ModifyRequest, RadiusAuthToken, SearchRequest, SearchResponse, UserAuthToken,
-        COOKIE_AUTH_SESSION_ID, COOKIE_BEARER_TOKEN,
+        ModifyRequest, RadiusAuthToken, SearchRequest, SearchResponse, COOKIE_AUTH_SESSION_ID,
+        COOKIE_BEARER_TOKEN,
     },
     v1::{
         AccountUnixExtend, ApiTokenGenerate, AuthIssueSession, AuthRequest, AuthResponse,
@@ -175,30 +175,6 @@ pub async fn whoami(
     state
         .qe_r_ref
         .handle_whoami(client_auth_info, kopid.eventid)
-        .await
-        .map(Json::from)
-        .map_err(WebError::from)
-}
-
-#[utoipa::path(
-    get,
-    path = "/v1/self/_uat",
-    responses(
-        (status = 200, description = "Ok", body=UserAuthToken, content_type=APPLICATION_JSON),
-        ApiResponseWithout200,
-    ),
-    security(("token_jwt" = [])),
-    tag = "self",
-    operation_id="whoami_uat"
-)]
-pub async fn whoami_uat(
-    State(state): State<ServerState>,
-    Extension(kopid): Extension<KOpId>,
-    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
-) -> Result<Json<UserAuthToken>, WebError> {
-    state
-        .qe_r_ref
-        .handle_whoami_uat(&client_auth_info, kopid.eventid)
         .await
         .map(Json::from)
         .map_err(WebError::from)
@@ -3257,7 +3233,6 @@ pub(crate) fn route_setup(state: ServerState) -> Router<ServerState> {
                                           //         .patch(|| async { "TODO" }),
         )
         .route("/v1/self", get(whoami))
-        .route("/v1/self/_uat", get(whoami_uat))
         // .route("/v1/self/_attr/{attr}", get(|| async { "TODO" }))
         // .route("/v1/self/_credential", get(|| async { "TODO" }))
         // .route("/v1/self/_credential/{cid}/_lock", get(|| async { "TODO" }))

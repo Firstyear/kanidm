@@ -1,0 +1,19 @@
+[package]
+name = "kanidmd_lib_bindings"
+description = "Kanidm Server Internal Crate Bindings"
+documentation = "https://docs.rs/kanidm/latest/kanidm/"
+
+version = { workspace = true }
+authors = { workspace = true }
+rust-version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+
+[lib]
+test = true
+doctest = false
+
+[dependencies]
+uuid = { workspace = true }
+kanidm_proto = { workspace = true }

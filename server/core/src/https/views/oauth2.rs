@@ -22,7 +22,7 @@ use axum::{
 };
 use axum_extra::extract::cookie::{CookieJar, SameSite};
 use axum_htmx::HX_REDIRECT;
-use kanidm_proto::internal::{UserAuthToken, COOKIE_OAUTH2_REQ};
+use kanidm_proto::internal::COOKIE_OAUTH2_REQ;
 use kanidmd_lib::{
     idm::oauth2::{
         AuthorisationRequest, AuthorisationRequestContext, AuthoriseResponse, Oauth2Error,
@@ -207,8 +207,8 @@ async fn oauth2_auth_req(
                 }
             };
 
-            let uat: &UserAuthToken = match client_auth_info.pre_validated_uat() {
-                Ok(uat) => uat,
+            let session_md = match client_auth_info.pre_validated_session_metadata() {
+                Ok(session_md) => session_md,
                 Err(op_err) => {
                     return HtmxError::new(&kopid, op_err, domain_info.clone()).into_response()
                 }
@@ -218,7 +218,7 @@ async fn oauth2_auth_req(
                 domain_info,
                 oauth2: None,
                 reauth: Some(Reauth {
-                    username: uat.spn.clone(),
+                    username: session_md.spn.clone(),
                     purpose: ReauthPurpose::OAuth2 { client_name },
                 }),
                 error: None,

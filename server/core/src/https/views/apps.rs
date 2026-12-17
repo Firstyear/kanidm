@@ -1,5 +1,12 @@
 #![allow(clippy::result_large_err)]
 
+use super::{constants::Urls, navbar::NavbarCtx};
+use crate::https::{
+    extractors::{DomainInfo, VerifiedClientInformation},
+    middleware::KOpId,
+    views::errors::HtmxError,
+    ServerState,
+};
 use askama::Template;
 use askama_web::WebTemplate;
 use axum::{
@@ -8,17 +15,8 @@ use axum::{
     Extension,
 };
 use axum_htmx::{HxPushUrl, HxTarget};
+use kanidm_proto::internal::AppLink;
 use serde::Deserialize;
-
-use kanidm_proto::internal::{AppLink, UserAuthToken};
-
-use super::{constants::Urls, navbar::NavbarCtx};
-use crate::https::{
-    extractors::{DomainInfo, VerifiedClientInformation},
-    middleware::KOpId,
-    views::errors::HtmxError,
-    ServerState,
-};
 
 #[derive(Template, WebTemplate)]
 #[template(path = "apps.html")]
@@ -72,8 +70,8 @@ pub(crate) async fn view_apps_get(
         .handle_list_applinks(client_auth_info.clone(), kopid.eventid)
         .await
         .map_err(|old| HtmxError::new(&kopid, old, domain_info.clone()))?;
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
     let apps_partial = AppsPartialView::filtered(app_links, &query.q);
@@ -81,9 +79,8 @@ pub(crate) async fn view_apps_get(
         return Ok(apps_partial.into_response());
     }
 
-    println!("{:?}", uat.ui_hints);
     Ok({
-        let mut navbar_ctx = NavbarCtx::new(domain_info, &uat.ui_hints);
+        let mut navbar_ctx = NavbarCtx::new(domain_info, &session_md.ui_hints);
         navbar_ctx.app_search_query = apps_partial.has_linked_apps.then_some(query.q);
         let apps_view = AppsView {
             navbar_ctx,

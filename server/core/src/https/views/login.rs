@@ -18,8 +18,8 @@ use base64::{engine::general_purpose, Engine as _};
 use hyper::Uri;
 use kanidm_proto::{
     internal::{
-        UserAuthToken, COOKIE_AUTH_SESSION_ID, COOKIE_BEARER_TOKEN, COOKIE_CU_SESSION_TOKEN,
-        COOKIE_OAUTH2_REQ, COOKIE_USERNAME,
+        COOKIE_AUTH_SESSION_ID, COOKIE_BEARER_TOKEN, COOKIE_CU_SESSION_TOKEN, COOKIE_OAUTH2_REQ,
+        COOKIE_USERNAME,
     },
     oauth2::{
         AccessTokenIntrospectRequest, AccessTokenIntrospectResponse, AccessTokenRequest,
@@ -210,8 +210,8 @@ pub async fn view_reauth_to_referer_get(
     headers: HeaderMap,
     jar: CookieJar,
 ) -> Result<Response, HtmxError> {
-    let uat: &UserAuthToken = client_auth_info
-        .pre_validated_uat()
+    let session_md = client_auth_info
+        .pre_validated_session_metadata()
         .map_err(|op_err| HtmxError::new(&kopid, op_err, domain_info.clone()))?;
 
     let referer = headers.get("Referer").and_then(|hv| hv.to_str().ok());
@@ -226,7 +226,7 @@ pub async fn view_reauth_to_referer_get(
         domain_info,
         oauth2: None,
         reauth: Some(Reauth {
-            username: uat.spn.clone(),
+            username: session_md.spn.clone(),
             purpose: ReauthPurpose::ProfileSettings,
         }),
         error: None,
