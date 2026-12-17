@@ -1,6 +1,6 @@
 use super::{QueryServerReadV1, QueryServerWriteV1};
 use kanidm_proto::scim_v1::{
-    client::{ScimEntryPostGeneric, ScimEntryPutGeneric},
+    client::{ScimEntryPostGeneric, ScimEntryPut, ScimEntryPutGeneric},
     server::{ScimEntryKanidm, ScimListResponse},
     ScimApplicationPassword, ScimApplicationPasswordCreate, ScimEntryGetQuery, ScimFilter,
     ScimSyncRequest, ScimSyncState,
@@ -444,6 +444,49 @@ impl QueryServerWriteV1 {
                 admin_error!(err = ?op_err, "Invalid identity");
                 op_err
             })?;
+
+        let scim_entry_put_event =
+            ScimEntryPutEvent::try_from(ident, generic, &mut idms_prox_write.qs_write)?;
+
+        idms_prox_write
+            .qs_write
+            .scim_put(scim_entry_put_event)
+            .and_then(|r| idms_prox_write.commit().map(|_| r))
+    }
+
+    #[instrument(
+        level = "info",
+        skip_all,
+        fields(uuid = ?eventid)
+    )]
+    pub async fn handle_scim_entry_id_put(
+        &self,
+        client_auth_info: ClientAuthInfo,
+        eventid: Uuid,
+        uuid_or_name: String,
+        put_entry: ScimEntryPut,
+    ) -> Result<ScimEntryKanidm, OperationError> {
+        let ct = duration_from_epoch_now();
+        let mut idms_prox_write = self.idms.proxy_write(ct).await?;
+        let ident = idms_prox_write
+            .validate_client_auth_info_to_ident(client_auth_info, ct)
+            .map_err(|op_err| {
+                admin_error!(err = ?op_err, "Invalid identity");
+                op_err
+            })?;
+
+        let target = idms_prox_write
+            .qs_write
+            .name_to_uuid(uuid_or_name.as_str())
+            .inspect_err(|err| error!(?err, "Error resolving id to target"))?;
+
+        let ScimEntryPut { query, attrs } = put_entry;
+
+        let generic = ScimEntryPutGeneric {
+            id: target,
+            query,
+            attrs,
+        };
 
         let scim_entry_put_event =
             ScimEntryPutEvent::try_from(ident, generic, &mut idms_prox_write.qs_write)?;

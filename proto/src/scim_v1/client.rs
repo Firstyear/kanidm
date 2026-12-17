@@ -1,8 +1,10 @@
 //! These are types that a client will send to the server.
-use super::{ScimEntryGeneric, ScimEntryGetQuery, ScimMail, ScimOauth2ClaimMapJoinChar};
+use super::{
+    ScimAsymmetricAlg, ScimEntryGeneric, ScimEntryGetQuery, ScimMail, ScimOauth2ClaimMapJoinChar,
+};
 use crate::{attribute::Attribute, v1::OutboundMessage};
 use scim_proto::ScimEntryHeader;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
 use serde_json::Value as JsonValue;
 use serde_with::{
     base64, formats, formats::PreferMany, serde_as, skip_serializing_none, OneOrMany,
@@ -19,6 +21,9 @@ use uuid::Uuid;
 
 pub type ScimSshPublicKeys = Vec<ScimSshPublicKey>;
 
+pub type ScimAttributes = BTreeMap<Attribute, JsonValue>;
+pub type ScimPutAttributes = BTreeMap<Attribute, Option<JsonValue>>;
+
 #[derive(Deserialize, Serialize, Debug, Clone)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct ScimSshPublicKey {
@@ -34,6 +39,39 @@ enum ScimReferenceAdapter {
     UuidX(Uuid),
     Value { value: String },
     ValueX(String),
+}
+
+#[derive(Debug, Clone, Default, ToSchema)]
+pub enum ScimAttrState<T> {
+    #[default]
+    Ignore,
+    Absent,
+    Present(T),
+}
+
+impl<T> From<Option<T>> for ScimAttrState<T> {
+    fn from(value: Option<T>) -> Self {
+        match value {
+            Some(t) => ScimAttrState::Present(t),
+            None => ScimAttrState::Absent,
+        }
+    }
+}
+
+impl<T> Serialize for ScimAttrState<T>
+where
+    T: Serialize,
+{
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match *self {
+            Self::Ignore => serializer.serialize_none(),
+            Self::Absent => serializer.serialize_some(&None::<T>),
+            Self::Present(ref value) => serializer.serialize_some(&Some(value)),
+        }
+    }
 }
 
 impl From<ScimReferenceAdapter> for ScimReference {
@@ -193,7 +231,7 @@ pub struct ScimEntryMessage {
     pub mail_destination: Vec<ScimMail>,
 
     #[serde(flatten)]
-    pub attrs: BTreeMap<Attribute, JsonValue>,
+    pub attrs: ScimAttributes,
 }
 
 #[serde_as]
@@ -340,11 +378,26 @@ pub struct ScimAssertGeneric {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, ToSchema)]
+pub struct ScimEntryPut {
+    #[serde(flatten, default)]
+    /// Non-standard extension - allow query options to be set in a put request. This
+    /// is because a put request also returns the entry state post put, so we want
+    /// to allow putters to adjust and control what is returned here.
+    pub query: ScimEntryGetQuery,
+
+    /// Update an attribute to contain the following value state.
+    /// If the attribute is None, it is removed.
+    #[schema(value_type = BTreeMap<String, Value>)]
+    #[serde(flatten)]
+    pub attrs: ScimPutAttributes,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, ToSchema)]
 pub struct ScimEntryPutGeneric {
     // id is only used to target the entry in question
     pub id: Uuid,
 
-    #[serde(flatten)]
+    #[serde(flatten, default)]
     /// Non-standard extension - allow query options to be set in a put request. This
     /// is because a put request also returns the entry state post put, so we want
     /// to allow putters to adjust and control what is returned here.
@@ -357,7 +410,7 @@ pub struct ScimEntryPutGeneric {
     /// If the attribute is None, it is removed.
     #[schema(value_type = BTreeMap<String, Value>)]
     #[serde(flatten)]
-    pub attrs: BTreeMap<Attribute, Option<JsonValue>>,
+    pub attrs: ScimPutAttributes,
 }
 
 impl TryFrom<ScimEntryPutKanidm> for ScimEntryPutGeneric {
@@ -383,4 +436,15 @@ impl TryFrom<ScimEntryPutKanidm> for ScimEntryPutGeneric {
             query: Default::default(),
         })
     }
+}
+
+#[derive(Debug, Clone, Serialize, Default, ToSchema)]
+pub struct ScimOAuth2ServicePut {
+    #[serde(flatten, default)]
+    /// Non-standard extension - allow query options to be set in a put request. This
+    /// is because a put request also returns the entry state post put, so we want
+    /// to allow putters to adjust and control what is returned here.
+    pub query: ScimEntryGetQuery,
+
+    pub oauth2_id_token_algorithm: ScimAttrState<ScimAsymmetricAlg>,
 }

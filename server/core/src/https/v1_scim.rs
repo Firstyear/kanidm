@@ -12,12 +12,12 @@ use crate::https::extractors::VerifiedClientInformation;
 use axum::{
     extract::{rejection::JsonRejection, DefaultBodyLimit, Path, Query, State},
     response::{Html, IntoResponse, Response},
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
     Extension, Json, Router,
 };
 use kanidm_proto::{
     scim_v1::{
-        client::{ScimEntryPostGeneric, ScimEntryPutGeneric},
+        client::{ScimEntryPostGeneric, ScimEntryPut, ScimEntryPutGeneric},
         server::{ScimEntryKanidm, ScimListResponse},
         ScimApplicationPassword, ScimApplicationPasswordCreate, ScimEntry, ScimEntryGetQuery,
         ScimSyncRequest, ScimSyncState,
@@ -671,6 +671,62 @@ async fn scim_application_id_delete(
 
 #[utoipa::path(
     get,
+    path = "/scim/v1/OAuth2Service",
+    responses(
+        (status = 200, content_type=APPLICATION_JSON, body=ScimListResponse),
+        ApiResponseWithout200,
+    ),
+    security(("token_jwt" = [])),
+    tag = "scim",
+    operation_id = "scim_oauth2_service_get"
+)]
+async fn scim_oauth2_service_get(
+    State(state): State<ServerState>,
+    Extension(kopid): Extension<KOpId>,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+    Query(scim_entry_get_query): Query<ScimEntryGetQuery>,
+) -> Result<Json<ScimListResponse>, WebError> {
+    state
+        .qe_r_ref
+        .scim_entry_search(
+            client_auth_info,
+            kopid.eventid,
+            EntryClass::OAuth2ResourceServer.into(),
+            scim_entry_get_query,
+        )
+        .await
+        .map(Json::from)
+        .map_err(WebError::from)
+}
+
+#[utoipa::path(
+    put,
+    path = "/scim/v1/OAuth2Service/{id}",
+    responses(
+        (status = 200, content_type=APPLICATION_JSON, body=ScimEntry),
+        ApiResponseWithout200,
+    ),
+    security(("token_jwt" = [])),
+    tag = "scim",
+    operation_id = "scim_oauth2_service_id_put"
+)]
+async fn scim_oauth2_service_id_put(
+    State(state): State<ServerState>,
+    Path(id): Path<String>,
+    Extension(kopid): Extension<KOpId>,
+    VerifiedClientInformation(client_auth_info): VerifiedClientInformation,
+    Json(put_entry): Json<ScimEntryPut>,
+) -> Result<Json<ScimEntryKanidm>, WebError> {
+    state
+        .qe_w_ref
+        .handle_scim_entry_id_put(client_auth_info, kopid.eventid, id, put_entry)
+        .await
+        .map(Json::from)
+        .map_err(WebError::from)
+}
+
+#[utoipa::path(
+    get,
     path = "/scim/v1/Class",
     responses(
         (status = 200, content_type=APPLICATION_JSON, body=ScimListResponse),
@@ -1085,6 +1141,11 @@ pub fn route_setup() -> Router<ServerState> {
         .route(
             "/scim/v1/Application/{id}",
             get(scim_application_id_get).delete(scim_application_id_delete),
+        )
+        .route("/scim/v1/OAuth2Service", get(scim_oauth2_service_get))
+        .route(
+            "/scim/v1/OAuth2Service/{id}",
+            put(scim_oauth2_service_id_put),
         )
         //  Class      /Class          GET                  List or query Schema Classes
         //

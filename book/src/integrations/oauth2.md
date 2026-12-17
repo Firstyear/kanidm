@@ -25,7 +25,7 @@ In general, Kanidm **requires** that your service supports three things:
 
 - If it uses OIDC, `ES256` for token signatures (`id_token_signing_alg_values_supported`)
 
-If your service doesn't support PKCE or only supports `RS256` token signatures, see
+If your service doesn't support PKCE or only supports certain token signatures, see
 [extended options for legacy clients](#extended-options-for-legacy-clients).
 
 Kanidm issues tokens which are [RFC 9068 JWTs](https://datatracker.ietf.org/doc/html/rfc9068), allowing service
@@ -391,8 +391,9 @@ kanidm system oauth2 prefer-spn-username <client name>
 
 ## Extended Options for Legacy Clients
 
-Not all clients support modern standards like PKCE or ECDSA. In these situations it may be necessary to disable these on
-a per-client basis. Disabling these on one client will not affect others. These settings are explained in detail in
+Not all clients support modern standards like PKCE or ECDSA. In these situations it may be necessary to disable or
+alter these settings on a per-client basis. Changing these on one client will not affect others. These settings
+are explained in detail in
 [our FAQ](../frequently_asked_questions.html#oauth2)
 
 > [!WARNING]
@@ -409,7 +410,7 @@ kanidm system oauth2 warning-insecure-client-disable-pkce <client name>
 To use the legacy RSA PKCS1-5 SHA256 cryptographic algorithm (`id_token_signing_alg_values_supported` = `RS256`):
 
 ```bash
-kanidm system oauth2 warning-enable-legacy-crypto <client name>
+kanidm system oauth2 set-asymmetric-algorithm <client name> RS256
 ```
 
 In this mode, Kanidm will not offer `ES256` support for the client at all.

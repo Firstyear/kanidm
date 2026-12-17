@@ -1,7 +1,10 @@
 use clap::{builder::PossibleValue, Args, Subcommand, ValueEnum};
 use kanidm_proto::constants::CLIENT_TOKEN_CACHE;
 use kanidm_proto::internal::ImageType;
-use kanidm_proto::scim_v1::ScimFilter;
+use kanidm_proto::scim_v1::{
+    ScimAsymmetricAlg,
+    ScimFilter
+};
 use std::fmt;
 use time::format_description::well_known::Rfc3339;
 use time::OffsetDateTime;
@@ -13,6 +16,15 @@ fn parse_rfc3339(input: &str) -> Result<OffsetDateTime, time::error::Parse> {
         Ok(OffsetDateTime::now_utc())
     } else {
         OffsetDateTime::parse(input, &Rfc3339)
+    }
+}
+
+fn parse_asymmetric_alg(input: &str) -> Result<ScimAsymmetricAlg, &'static str> {
+    match input {
+        "es384" | "ES384" => Ok(ScimAsymmetricAlg::ES384),
+        "es256" | "ES256" => Ok(ScimAsymmetricAlg::ES256),
+        "rs256" | "RS256" => Ok(ScimAsymmetricAlg::RS256),
+        _ => Err("Invalid algorithm choice. Select from default, es384, es256 or rs256"),
     }
 }
 
@@ -1139,14 +1151,13 @@ pub enum Oauth2Opt {
     /// may not support it. You should request the client to enable PKCE!
     #[clap(name = "warning-insecure-client-disable-pkce")]
     DisablePkce(Named),
-    #[clap(name = "warning-enable-legacy-crypto")]
-    /// Enable legacy signing crypto on this oauth2 client. This defaults to being disabled.
-    /// You only need to enable this for openid clients that do not support modern cryptographic
-    /// operations.
-    EnableLegacyCrypto(Named),
-    /// Disable legacy signing crypto on this oauth2 client. This is the default.
-    #[clap(name = "disable-legacy-crypto")]
-    DisableLegacyCrypto(Named),
+    /// Set the asymmetric signing algorithm used by OpenID ID Tokens and RFC 9068 JWTs
+    /// (deprecated). Setting no value will restore a safe default option.
+    SetAsymmetricAlgorithm {
+        name: String,
+        #[clap(value_parser = parse_asymmetric_alg)]
+        alg: Option<ScimAsymmetricAlg>,
+    },
     /// Enable strict validation of redirect URLs. Previously redirect URLs only
     /// validated the origin of the URL matched. When enabled, redirect URLs must
     /// match exactly.
