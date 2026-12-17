@@ -1,0 +1,16 @@
+[package]
+name = "kanidm_utils"
+description = "Kanidm utility crate - the kitchen sink of various bits and bobs."
+version = { workspace = true }
+authors = { workspace = true }
+rust-version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+
+[lib]
+test = true
+doctest = false
+
+[dependencies]
+# Try and avoid dependencies in this crate unless really needed.

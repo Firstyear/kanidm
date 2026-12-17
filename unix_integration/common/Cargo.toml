@@ -28,6 +28,7 @@ bytes = { workspace = true }
 csv = { workspace = true }
 futures = { workspace = true }
 kanidm_proto = { workspace = true }
+kanidm_utils = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 serde_with = { workspace = true }

@@ -14,6 +14,7 @@ use kanidm_hsm_crypto::{
 };
 use kanidm_lib_file_permissions::diagnose_path;
 use kanidm_proto::{constants::DEFAULT_CLIENT_CONFIG_PATH, internal::OperationError};
+use kanidm_utils::{read_secrets_file, write_secrets_file};
 use kanidm_utils_users::{get_current_gid, get_current_uid, get_effective_gid, get_effective_uid};
 use libc::umask;
 use lru::LruCache;
@@ -42,9 +43,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 use time::OffsetDateTime;
-use tokio::io::AsyncReadExt; // for read_to_end()
 use tokio::{
-    fs::File,
     net::{UnixListener, UnixStream},
     sync::{
         broadcast,
@@ -450,36 +449,6 @@ async fn handle_client(
     }
 }
 
-async fn read_hsm_pin(hsm_pin_path: &str) -> Result<Vec<u8>, Box<dyn Error>> {
-    if !PathBuf::from_str(hsm_pin_path)?.exists() {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::NotFound,
-            format!("HSM PIN file '{hsm_pin_path}' not found"),
-        )
-        .into());
-    }
-
-    let mut file = File::open(hsm_pin_path).await?;
-    let mut contents = vec![];
-    file.read_to_end(&mut contents).await?;
-    Ok(contents)
-}
-
-async fn write_hsm_pin(hsm_pin_path: &str) -> Result<(), Box<dyn Error>> {
-    if !PathBuf::from_str(hsm_pin_path)?.exists() {
-        let new_pin = AuthValue::generate().map_err(|hsm_err| {
-            error!(?hsm_err, "Unable to generate new pin");
-            std::io::Error::other("Unable to generate new pin")
-        })?;
-
-        std::fs::write(hsm_pin_path, new_pin)?;
-
-        info!("Generated new HSM pin");
-    }
-
-    Ok(())
-}
-
 #[cfg(feature = "tpm")]
 fn open_tpm(tcti_name: &str) -> Option<BoxedDynTpm> {
     use kanidm_hsm_crypto::provider::TssTpm;
@@ -756,19 +725,29 @@ async fn main_inner<F: SparkleFlavour>(clap_args: clap::ArgMatches, flavour: F) 
     };
 
     // Check for and create the hsm pin if required.
-    if let Err(err) = write_hsm_pin(cfg.hsm_pin_path.as_str()).await {
-        let diag = diagnose_path(cfg.hsm_pin_path.as_ref());
-        info!(%diag);
-        error!(
-            ?err,
-            "Failed to create HSM PIN into {}",
-            cfg.hsm_pin_path.as_str()
-        );
-        return ExitCode::FAILURE;
-    };
+    if !cfg.hsm_pin_path.exists() {
+        let new_pin = match AuthValue::generate() {
+            Ok(np) => np,
+            Err(hsm_err) => {
+                error!(?hsm_err, "Unable to generate new pin");
+                return ExitCode::FAILURE;
+            }
+        };
+
+        if let Err(err) = write_secrets_file(&cfg.hsm_pin_path, &new_pin, "unixd TPM pin") {
+            let diag = diagnose_path(cfg.hsm_pin_path.as_ref());
+            info!(%diag);
+            error!(
+                ?err,
+                "Failed to create HSM PIN into {}",
+                cfg.hsm_pin_path.display()
+            );
+            return ExitCode::FAILURE;
+        };
+    }
 
     // read the hsm pin
-    let hsm_pin = match read_hsm_pin(cfg.hsm_pin_path.as_str()).await {
+    let hsm_pin = match read_secrets_file(&cfg.hsm_pin_path) {
         Ok(hp) => hp,
         Err(err) => {
             let diag = diagnose_path(cfg.hsm_pin_path.as_ref());
@@ -776,13 +755,13 @@ async fn main_inner<F: SparkleFlavour>(clap_args: clap::ArgMatches, flavour: F) 
             error!(
                 ?err,
                 "Failed to read HSM PIN from {}",
-                cfg.hsm_pin_path.as_str()
+                cfg.hsm_pin_path.display()
             );
             return ExitCode::FAILURE;
         }
     };
 
-    let auth_value = match AuthValue::try_from(hsm_pin.as_slice()) {
+    let auth_value = match AuthValue::try_from(hsm_pin.as_bytes()) {
         Ok(av) => av,
         Err(err) => {
             error!(?err, "invalid hsm pin");

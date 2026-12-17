@@ -38,6 +38,7 @@ kanidm_proto = { workspace = true }
 kanidm-hsm-crypto = { workspace = true }
 kanidm_lib_crypto = { workspace = true }
 kanidm_lib_file_permissions = { workspace = true }
+kanidm_utils = { workspace = true }
 sparkle_unix_common = { workspace = true }
 notify-debouncer-full = { workspace = true }
 rand = { workspace = true }
