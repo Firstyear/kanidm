@@ -86,11 +86,17 @@ impl ScimCreateEvent {
             .collect::<Result<EntryInitNew, _>>()?;
 
         if !classes.is_empty() {
+            // Here is where the API sets the classes in the call, so that the user
+            // doesn't need to.
             let classes = ValueSetIutf8N::from_iter(classes.iter().map(|cls| cls.as_ref()))
                 .ok_or(OperationError::SC0027ClassSetInvalid)?;
             entry.set_ava_set(&Attribute::Class, classes);
         } else {
-            return Err(OperationError::SC0027ClassSetInvalid);
+            // Here we rely on the user to have set the class attribute.
+            if entry.get_ava_set(&Attribute::Class).is_none() {
+                warn!("You must manually define the class set for this create event.");
+                return Err(OperationError::SC0036ClassSetInvalid);
+            }
         }
 
         Ok(ScimCreateEvent { ident, entry })

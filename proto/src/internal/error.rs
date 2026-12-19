@@ -242,6 +242,7 @@ pub enum OperationError {
     SC0033AssertionContainsDuplicateUuids,
     SC0034UuidSyntaxInvalid,
     SC0035AsymmetricAlgSyntaxInvalid,
+    SC0036ClassSetInvalid,
 
     // Migration
     MG0001InvalidReMigrationLevel,
@@ -649,6 +650,7 @@ impl OperationError {
             Self::SC0024SshPublicKeySyntaxInvalid => Some("A SCIM Ssh Public Key contained invalid syntax".into()),
             Self::SC0025UiHintSyntaxInvalid => Some("A SCIM UiHint contained invalid syntax".into()),
             Self::SC0026Utf8SyntaxInvalid => Some("A SCIM Utf8 String Scope Map contained invalid syntax".into()),
+            Self::SC0036ClassSetInvalid |
             Self::SC0027ClassSetInvalid => Some("The internal set of class templates used in this create operation was invalid. THIS IS A BUG.".into()),
             Self::SC0028CreatedUuidsInvalid => Some("The internal create query did not return the set of created UUIDs. THIS IS A BUG".into()),
             Self::SC0029PaginationOutOfBounds => Some("The requested range for pagination was out of bounds of the result set".into()),
